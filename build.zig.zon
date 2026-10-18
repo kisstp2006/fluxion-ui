@@ -10,8 +10,8 @@
         // a point. A layout is arithmetic, and this is the package whose job
         // that is.
         .fluxion_math = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-math#92afdbddbf930369265d24136402c7eb5dd8f70e",
-            .hash = "fluxion_math-0.1.0-dfpZBeNUBAAwUMriLKaOTRBWGFmfY53_jyYuMUxkPYek",
+            .url = "git+https://github.com/kisstp2006/fluxion-math#1868bdb33577c9653d355f59ddd7ea1177b0cfaa",
+            .hash = "fluxion_math-0.1.0-dfpZBX_OGQDOAYcHTfGTFzjg8z8S6olSgZrJvIXVeW2f",
         },
 
         // Where one emoji's characters end - where a caret stops in a text
@@ -28,8 +28,8 @@
         // program with its own renderer never fetches this. Pinned to a commit
         // that draws in browsers and on Android.
         .fluxion_rhi = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-rhi#6db82f30ecf9fa03d8b41c910eebf1866669b021",
-            .hash = "fluxion_rhi-0.1.0--pvwD6yTDwDrhqQcFJicuttLlnSLQ5B1S_vCiHGiWicc",
+            .url = "git+https://github.com/kisstp2006/fluxion-rhi#453051a5d3c4e814fde813b56c624ce6f856821f",
+            .hash = "fluxion_rhi-0.1.0--pvwDwdlEwDHlfsCgn-ZPXr3_cozta_8BVECiPDRCReW",
             .lazy = true,
         },
 
@@ -39,16 +39,16 @@
         // repository three times, in three languages, drifting apart.
         // Pinned to a commit that writes GLSL ES 3.00 as well.
         .fluxion_shader = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-shader#44cdfeb8ff465a686648902617cae57945aa4630",
-            .hash = "fluxion_shader-0.1.0-FqFMEmBUBwDhmEqxZlq440f6AK4m9z_sT_A7iZYopwVo",
+            .url = "git+https://github.com/kisstp2006/fluxion-shader#4dca49d7265ef9ade6396eaf8f51d7a37217ce9f",
+            .hash = "fluxion_shader-0.1.0-FqFMEkiaCABJ7uy1ukvQBRmNx3TJWkBmu0b0s5PPY_gO",
             .lazy = true,
         },
 
         // The window one example opens. Lazy, and the library imports it
         // nowhere: a layout engine has no business opening windows.
         .fluxion_platform = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-platform#70464d7f4f07486bbdeecadb5b5af2d786416b14",
-            .hash = "fluxion_platform-0.1.0-WsOjUQpvFwAaRZAJe78KHp5AjgI4_aUARNR5KDkk-VmU",
+            .url = "git+https://github.com/kisstp2006/fluxion-platform#34bf721edc2920c7dcee82fa3f0d832ea2408f08",
+            .hash = "fluxion_platform-0.1.0-WsOjUU_5GgBCl8D_Rx1doGGZ2oSla-aC0Y21jX9Q7pTs",
             .lazy = true,
         },
     },
