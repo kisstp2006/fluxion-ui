@@ -296,7 +296,7 @@ is worth keeping: a program measures with
 [Fluxion Font](https://github.com/kisstp2006/fluxion-font), with a bitmap
 font, or with the monospace measurer, and the layout is identical in all
 three. The adapter for a real font is fifteen lines, and
-`examples/prose.zig` is all fifteen of them.
+`examples/ui/prose.zig` is all fifteen of them.
 
 **The string is copied**, so a label formatted into a stack buffer a line ago
 is safe to hand over. Ply copies too, into a fresh string per element per
@@ -409,7 +409,7 @@ const shape = ui.cursor();                               // after `end`
 
 The interface is the half that knows the pointer is over a text field; the
 window is the half that can draw a cursor. So this works out a shape and hands
-it over, and setting it is the program's one line - `examples/window.zig` is
+it over, and setting it is the program's one line - `examples/ui/window.zig` is
 that line. The ten names are
 [Fluxion Platform](https://github.com/kisstp2006/fluxion-platform)'s, so the
 switch between them is a switch and not a table.
@@ -493,7 +493,7 @@ the bottom has a positive `y`. A renderer never sees it: it is already in the
 boxes by the time the commands come out.
 
 Wiring a wheel to `scrollBy` is the program's business, and
-`examples/window.zig` is four lines of it.
+`examples/ui/window.zig` is four lines of it.
 
 ### Dragging it
 
@@ -1156,7 +1156,7 @@ _ = ui.textAction(.{ .paste = clipboard.get() });
 Ctrl against Cmd, key repeat, dead keys and the layout the reader actually has
 are all decisions a program makes and a layout library cannot. What is ported
 is everything after that decision, which is where the behaviour lives.
-`examples/window.zig` has the whole binding, in about forty lines: the arrows
+`examples/ui/window.zig` has the whole binding, in about forty lines: the arrows
 and the deletions by where the key is, the letters by the virtual key
 fluxion-platform names them with - Ctrl+Z is the Z the reader can see, which
 on a German or Hungarian keyboard is where a US one has Y - and AltGr, which
@@ -1211,9 +1211,28 @@ Two deliberate differences:
 
 ## The renderer
 
-Optional, and a separate module. The library's own output is a command list;
+Optional, and not a module of this package but a file in it, `src/render/rhi.zig`,
+which the program builds into one. The library's own output is a command list;
 this is one ready-made consumer of it, for programs that do not want to write
-their own:
+their own. It names Fluxion RHI and Fluxion Shader, which this package does not
+depend on, so it takes the program's:
+
+```zig
+// build.zig
+const ui = b.dependency("fluxion_ui", .{ .target = target, .optimize = optimize });
+const render = b.createModule(.{
+    .root_source_file = ui.path("src/render/rhi.zig"),
+    .target = target,
+    .optimize = optimize,
+    .imports = &.{
+        .{ .name = "fluxion_ui", .module = ui.module("fluxion_ui") },
+        .{ .name = "fluxion_rhi", .module = rhi.module("fluxion_rhi") },
+        .{ .name = "fluxion_font", .module = font.module("fluxion_font") },
+        .{ .name = "fluxion_shader", .module = shader.module("fluxion_shader") },
+    },
+});
+exe_mod.addImport("fluxion_ui_rhi", render);
+```
 
 ```zig
 const render = @import("fluxion_ui_rhi");
@@ -1287,7 +1306,8 @@ the run again with `silhouette` set, which draws an emoji as its shape. In a
 text input an emoji sequence is one character: the caret never stops inside
 one, and a backspace takes all of it.
 
-fluxion-rhi and fluxion-shader are lazy. A program that only lays out, or that
+This package depends on neither fluxion-rhi nor fluxion-shader: the program
+that builds the renderer brings them. A program that only lays out, or that
 brings its own renderer, fetches neither; fluxion-font it always fetches, for
 where an emoji's characters end.
 
@@ -1300,7 +1320,7 @@ trap: a semantic that does not match, a constant buffer packed differently, a
 all of them are a blank window. So each pixel test draws its frame into a
 texture and reads the pixels back on every GPU backend the machine opens with
 no window - Direct3D 11, Direct3D 12 and Vulkan - and OpenGL's is
-`examples/window.zig`.
+`examples/ui/window.zig`.
 
 They draw an orange square rather than a white one, on purpose: white is the
 same number in every channel and would pass just as happily out of a backend
@@ -1318,8 +1338,9 @@ true`). Without it the device does not open, and the tests would pass over
 Vulkan as if there were no GPU.
 
 ```bash
-zig build example-window                     # OpenGL
-zig build example-window -- --backend d3d11  # Direct3D 11
+# in fluxion-examples
+zig build example-ui-window                     # OpenGL
+zig build example-ui-window -- --backend d3d11  # Direct3D 11
 ```
 
 **The third backend is a browser's.** Built for `wasm32-freestanding`,
@@ -1519,10 +1540,14 @@ the same window - so it is worth knowing which of the two you are looking at.
 
 ## Examples
 
+They are in [Fluxion Examples](https://github.com/kisstp2006/fluxion-examples),
+which has the window, the GPU and the font they need, and run from there:
+
 ```bash
-zig build example          # an application shell, printed as draw commands
-zig build example-prose    # a paragraph measured with a real font and drawn
-zig build example-window   # the whole stack on a real GPU, in a window
+zig build example-ui          # an application shell, printed as draw commands
+zig build example-ui-prose    # a paragraph measured with a real font and drawn
+zig build example-ui-counter  # a number and two buttons, in a window
+zig build example-ui-window   # the whole stack on a real GPU, in a window
 ```
 
 ```
@@ -1545,14 +1570,16 @@ draws the same boxes.
 
 ```bash
 zig build test        # the suite
-zig build example     # the shell, printed
 zig build docs        # API docs into zig-out/docs
 ```
 
 The tests come in three layers. The layout ones are layouts with known right
 answers, checked against the boxes that came out, measured with a monospace
-measurer so a wrapping bug is a number wrong by a whole character. The
-renderer ones run against Fluxion RHI's `none` backend, which validates every
+measurer so a wrapping bug is a number wrong by a whole character. They are
+this package's. The other two are the renderer's, and the renderer needs
+Fluxion RHI, so they are in
+[Fluxion Examples](https://github.com/kisstp2006/fluxion-examples) (`zig build test`
+there). Some run against Fluxion RHI's `none` backend, which validates every
 call and draws none of them, so the instances and the scissor batches are
 checked on a machine with no GPU. And two of them open a hidden window, render
 a frame into a texture and read the pixels back - because a shader that does
@@ -1560,7 +1587,7 @@ not compile, an attribute at the wrong offset and a viewport the wrong way up
 all pass everything else and produce a blank window. On a machine with no
 display they skip.
 
-The renderer is built for `wasm32-freestanding` as well, where fluxion-rhi
+The renderer is built for `wasm32-freestanding` as well, there, where fluxion-rhi
 draws through WebGL. That build is compiled and never run - there is no page
 to run it in - because none of the tests see that target, and a call with
 nowhere to go in a browser, the way `std.debug.print` has none, is only found
@@ -1569,7 +1596,7 @@ by compiling for one.
 The layout tests are layouts with known right answers, checked against the boxes that
 came out - which is the only way to test a layout engine, because an
 intermediate size is not worth asserting on when the next pass is allowed to
-change it. The example carries its own: that the panes tile the window with no
+change it. The shell example carries its own (in Fluxion Examples): that the panes tile the window with no
 gaps, that the sidebar keeps its width while the content takes the rest, and
 that the weighted cards come out two to one to one at every window size.
 

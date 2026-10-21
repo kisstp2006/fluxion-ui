@@ -1920,7 +1920,7 @@ test "a frame with more boxes than the buffer holds grows it" {
 /// The GPU backends a device opens on with no window, which is where a frame
 /// can be drawn into a texture and read straight back: the renderer's pixel
 /// tests run on each of these this machine has. OpenGL, which needs a
-/// window, is proved by `examples/window.zig`.
+/// window, is proved by `examples/ui/window.zig` in Fluxion Examples.
 const gpu_backends = [_]rhi.Select{ .d3d11, .d3d12, .vulkan };
 
 /// A device on `select`, or null where this machine has none.
