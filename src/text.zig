@@ -279,7 +279,7 @@ pub fn narrowest(run: []const u8, style: TextStyle, measurer: Measurer) f32 {
 /// whose first is all there is.
 pub fn shown(run: []const u8, style: TextStyle) []const u8 {
     if (style.wrap != .none) return run;
-    return run[0 .. std.mem.indexOfScalar(u8, run, '\n') orelse run.len];
+    return run[0 .. std.mem.findScalar(u8, run, '\n') orelse run.len];
 }
 
 /// How many bytes of `piece` fit in `room` pixels, whole characters: the
@@ -312,7 +312,7 @@ fn characterStart(piece: []const u8, at: usize) usize {
 /// How wide the run would be if nothing broke it - or, when it has newlines
 /// in it, how wide its widest line would be.
 pub fn unwrappedWidth(run: []const u8, style: TextStyle, measurer: Measurer) f32 {
-    if (std.mem.indexOfScalar(u8, run, '\n') == null) {
+    if (std.mem.findScalar(u8, run, '\n') == null) {
         return measurer.measure(run, style).width;
     }
 

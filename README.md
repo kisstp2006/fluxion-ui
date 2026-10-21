@@ -1,6 +1,6 @@
 # Fluxion UI
 
-A layout engine that draws nothing. For Zig 0.16.
+A layout engine that draws nothing. For Zig 0.17.
 
 | Module | What it is |
 | --- | --- |
@@ -1602,7 +1602,7 @@ that the weighted cards come out two to one to one at every window size.
 
 ## Requirements
 
-Zig 0.16.0.
+Zig 0.17.0.
 
 ## License
 

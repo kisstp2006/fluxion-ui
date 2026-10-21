@@ -2292,7 +2292,7 @@ fn breakWords(self: *Ui, run: *TextRun, content: []const u8, width: f32, measure
 fn cutLines(self: *Ui, run: *TextRun, content: []const u8, width: f32, measurer: text_mod.Measurer) Error!void {
     var from: u32 = 0;
     while (true) {
-        const line_end: u32 = @intCast(std.mem.indexOfScalarPos(u8, content, from, '\n') orelse content.len);
+        const line_end: u32 = @intCast(std.mem.findScalarPos(u8, content, from, '\n') orelse content.len);
         // The spaces a line ends with are not part of it, as between words:
         // they would push a centred line off centre.
         const line = std.mem.trimEnd(u8, content[from..line_end], " ");
@@ -5230,7 +5230,7 @@ fn identifyUnnamed(parent: u32, kind: Unnamed, place: u32) u32 {
     // build - see `id_seed`.
     var key: [9]u8 = undefined;
     std.mem.writeInt(u32, key[0..4], parent, .little);
-    key[4] = @intFromEnum(kind);
+    key[4] = @backingInt(kind);
     std.mem.writeInt(u32, key[5..9], place, .little);
     return @truncate(std.hash.Wyhash.hash(unnamed_seed, &key));
 }
@@ -7874,7 +7874,7 @@ test "text is copied, so a buffer that goes out of scope is still drawn" {
             // Exactly the shape that failed: a buffer whose lifetime ends
             // with this iteration.
             var scratch: [16]u8 = undefined;
-            const label = std.fmt.bufPrint(&scratch, "Item {d}", .{i}) catch "?";
+            const label = std.mem.print(&scratch, "Item {d}", .{i}) catch "?";
             ui.text(label, .{ .font_size = 16, .color = paint });
             // Scribble over it, which is what the next iteration would do.
             @memset(&scratch, 0xAA);
@@ -8426,7 +8426,7 @@ test "the placeholder is copied, so a caller may format it into a buffer" {
 
     var scratch: [32]u8 = undefined;
     const drawn = blk: {
-        const label = try std.fmt.bufPrint(&scratch, "Field {d}", .{7});
+        const label = try std.mem.print(&scratch, "Field {d}", .{7});
         break :blk try oneField(&ui, .{ .placeholder = label });
     };
     @memset(&scratch, 0xAA);
@@ -8802,7 +8802,7 @@ test "a password draws bullets, and a click still lands on the right character" 
     const drawn = try oneField(&ui, config);
 
     var seen: [8][]const u8 = undefined;
-    try testing.expectEqualStrings(text_input.bullet ** 3, drawnText(drawn, &seen)[0]);
+    try testing.expectEqualStrings(text_input.bullet ++ text_input.bullet ++ text_input.bullet, drawnText(drawn, &seen)[0]);
 
     // A click on the second bullet is a cursor after the second *character*,
     // which is byte three because the "ű" is two of them.
@@ -8820,7 +8820,7 @@ test "an input longer than its box scrolls to keep the cursor in view" {
     // Fifty characters at eight pixels is four hundred, in a box of two
     // hundred. The cursor is at the end, so the text is scrolled by the
     // difference and not one pixel more.
-    ui.setTextValue("name", "x" ** 50);
+    ui.setTextValue("name", &@as([50:0]u8, @splat('x')));
     ui.editOf("name").?.cursor = 50;
     _ = try oneField(&ui, .{});
 
@@ -9002,7 +9002,7 @@ test "the text is cut off at the edge of its box" {
     defer ui.deinit();
 
     _ = try oneField(&ui, .{});
-    ui.setTextValue("name", "x" ** 80);
+    ui.setTextValue("name", &@as([80:0]u8, @splat('x')));
     const drawn = try oneField(&ui, .{});
 
     // A name longer than the field would otherwise be drawn straight across
@@ -9241,7 +9241,7 @@ test "the text a caller handed over is copied, tags and all" {
     ui.begin(.init(800, 200));
     openRoot(&ui);
     {
-        const raw = try std.fmt.bufPrint(&scratch, "n = {d} and {{color=red|{d}}}", .{ 1, 2 });
+        const raw = try std.mem.print(&scratch, "n = {d} and {{color=red|{d}}}", .{ 1, 2 });
         ui.markup(raw, sixteen);
     }
     ui.close();
@@ -9456,7 +9456,7 @@ test "the name a float hangs off is read as it is declared, so it may come from 
         leaf(&ui, tip, .{
             .width = .fixed(10),
             .height = .fixed(10),
-            .floating = .{ .attach = .id, .to = try std.fmt.bufPrint(&name, "row-{d}", .{i}), .anchor = .below },
+            .floating = .{ .attach = .id, .to = try std.mem.print(&name, "row-{d}", .{i}), .anchor = .below },
         });
     }
     ui.close();
@@ -9980,7 +9980,7 @@ fn wrapRow(u: *Ui, count: usize, wide: f32, gap: u16, wrap_gap: u16) !void {
         defer u.close();
         for (0..count) |i| {
             var name: [8]u8 = undefined;
-            const id = std.fmt.bufPrint(&name, "c{d}", .{i}) catch "c";
+            const id = std.mem.print(&name, "c{d}", .{i}) catch "c";
             leaf(u, id, .{ .width = .fixed(wide), .height = .fixed(20) });
         }
     }
@@ -10065,7 +10065,7 @@ test "each line shares out its own space" {
         defer ui.close();
         for (0..3) |i| {
             var name: [8]u8 = undefined;
-            const id = std.fmt.bufPrint(&name, "g{d}", .{i}) catch "g";
+            const id = std.mem.print(&name, "g{d}", .{i}) catch "g";
             leaf(&ui, id, .{ .width = .growBetween(40, 1000), .height = .fixed(20) });
         }
     }
@@ -10207,7 +10207,7 @@ test "a column wraps into columns" {
         defer ui.close();
         for (0..3) |i| {
             var name: [8]u8 = undefined;
-            const id = std.fmt.bufPrint(&name, "d{d}", .{i}) catch "d";
+            const id = std.mem.print(&name, "d{d}", .{i}) catch "d";
             leaf(&ui, id, .{ .width = .fixed(30), .height = .fixed(20) });
         }
     }
@@ -10268,7 +10268,7 @@ test "a wrapping row inside a column reaches its ancestors with the right height
             defer ui.close();
             for (0..5) |i| {
                 var name: [8]u8 = undefined;
-                const id = std.fmt.bufPrint(&name, "t{d}", .{i}) catch "t";
+                const id = std.mem.print(&name, "t{d}", .{i}) catch "t";
                 leaf(&ui, id, .{ .width = .fixed(40), .height = .fixed(20) });
             }
         }
@@ -11111,7 +11111,7 @@ test "an element with no callbacks costs nothing to walk past" {
     openRoot(&ui);
     for (0..20) |i| {
         var name: [8]u8 = undefined;
-        const id = std.fmt.bufPrint(&name, "b{d}", .{i}) catch "b";
+        const id = std.mem.print(&name, "b{d}", .{i}) catch "b";
         leaf(&ui, id, .{ .width = .fixed(10), .height = .fixed(10) });
     }
     ui.empty(tally.watched("button"));
@@ -11459,7 +11459,7 @@ test "a drag that turns into a scroll lets go of what it pressed" {
                 defer u.close();
                 for (0..10) |i| {
                     var name: [8]u8 = undefined;
-                    const id = std.fmt.bufPrint(&name, "b{d}", .{i}) catch "b";
+                    const id = std.mem.print(&name, "b{d}", .{i}) catch "b";
                     leaf(u, id, .{ .width = .fixed(100), .height = .fixed(30) });
                 }
             }
@@ -12337,7 +12337,7 @@ test "a scrolling list keeps the room it was given, not the size of its content"
             defer ui.close();
             for (0..10) |row| {
                 var name: [8]u8 = undefined;
-                const id = std.fmt.bufPrint(&name, "r{d}", .{row}) catch "r";
+                const id = std.mem.print(&name, "r{d}", .{row}) catch "r";
                 leaf(&ui, id, .{ .width = .grow, .height = .fixed(40) });
             }
         }
@@ -12889,7 +12889,7 @@ test "a neighbour's name is read as it is declared, so it may come from a buffer
     openRoot(&ui);
     var name: [8]u8 = undefined;
     for ([_][]const u8{ "b0", "b1" }, 0..) |button, i| {
-        const target = try std.fmt.bufPrint(&name, "t{d}", .{i});
+        const target = try std.mem.print(&name, "t{d}", .{i});
         placed(&ui, button, @as(f32, @floatFromInt(i)) * 300, 0, 100, 40, .{ .down = target });
     }
     placed(&ui, "t1", 0, 100, 100, 40, .{});

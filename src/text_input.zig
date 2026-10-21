@@ -269,7 +269,19 @@ pub fn codepointAt(text: []const u8, offset: usize) ?u21 {
     if (offset >= text.len) return null;
     const length = std.unicode.utf8ByteSequenceLength(text[offset]) catch return text[offset];
     if (offset + length > text.len) return text[offset];
-    return std.unicode.utf8Decode(text[offset..][0..length]) catch text[offset];
+    return decodeOne(text[offset..][0..length]) catch text[offset];
+}
+
+/// The character that is exactly `bytes`: what `std.unicode.utf8Decode` did,
+/// by the length, which is how the standard library asks it to be said now.
+fn decodeOne(bytes: []const u8) !u21 {
+    return switch (bytes.len) {
+        1 => bytes[0],
+        2 => std.unicode.utf8Decode2(bytes[0..2].*),
+        3 => std.unicode.utf8Decode3(bytes[0..3].*),
+        4 => std.unicode.utf8Decode4(bytes[0..4].*),
+        else => error.Utf8InvalidStartByte,
+    };
 }
 
 /// Whether a code point counts as a space when looking for a word boundary.
@@ -1625,7 +1637,7 @@ test "a password is drawn as bullets, one per character" {
     defer out.deinit(testing.allocator);
 
     const shown = try display(&out, testing.allocator, "tűz", "", true);
-    try testing.expectEqualStrings(bullet ** 3, shown);
+    try testing.expectEqualStrings(bullet ++ bullet ++ bullet, shown);
     // Three characters, not four - the two-byte "ű" is one bullet.
     try testing.expectEqual(@as(usize, 3), characters(shown));
 
@@ -1741,7 +1753,7 @@ test "character offsets cross between the text and what is drawn" {
     // three bullets of nine bytes, and position two in one is position two in
     // the other however many bytes that is.
     const stored = "tűz";
-    const drawn = bullet ** 3;
+    const drawn = bullet ++ bullet ++ bullet;
 
     try testing.expectEqual(@as(usize, 3), offsetOfCharacter(stored, 2));
     try testing.expectEqual(@as(usize, 6), offsetOfCharacter(drawn, 2));

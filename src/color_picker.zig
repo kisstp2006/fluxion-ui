@@ -187,7 +187,7 @@ const Names = struct {
     fn of(self: *Names, part: []const u8) []const u8 {
         const into = &self.buffer[self.next % self.buffer.len];
         self.next += 1;
-        return std.fmt.bufPrint(into, "{s}-{s}", .{ self.base, part }) catch self.base;
+        return std.mem.print(into, "{s}-{s}", .{ self.base, part }) catch self.base;
     }
 };
 
@@ -424,8 +424,8 @@ pub fn hexOf(buffer: []u8, c: Color) []const u8 {
     const g = byte(c.g);
     const b = byte(c.b);
     const a = byte(c.a);
-    if (a == 255) return std.fmt.bufPrint(buffer, "#{X:0>2}{X:0>2}{X:0>2}", .{ r, g, b }) catch "";
-    return std.fmt.bufPrint(buffer, "#{X:0>2}{X:0>2}{X:0>2}{X:0>2}", .{ r, g, b, a }) catch "";
+    if (a == 255) return std.mem.print(buffer, "#{X:0>2}{X:0>2}{X:0>2}", .{ r, g, b }) catch "";
+    return std.mem.print(buffer, "#{X:0>2}{X:0>2}{X:0>2}{X:0>2}", .{ r, g, b, a }) catch "";
 }
 
 fn byte(v: f32) u8 {
@@ -467,7 +467,7 @@ fn numberField(ui: *Ui, style: Style, names: *Names, letter: []const u8, shown: 
     field(ui, style, id, 38);
     if (!ui.isFocused(id)) {
         var buffer: [16]u8 = undefined;
-        ui.setTextValue(id, std.fmt.bufPrint(&buffer, "{d}", .{@round(shown)}) catch "");
+        ui.setTextValue(id, std.mem.print(&buffer, "{d}", .{@round(shown)}) catch "");
         return null;
     }
     if (!ui.textChanged(id) and !ui.textSubmitted(id)) return null;

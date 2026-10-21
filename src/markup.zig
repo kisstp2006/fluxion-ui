@@ -420,7 +420,7 @@ fn effectOf(body: []const u8) ?Effect {
             var pairs = std.mem.splitScalar(u8, list, ',');
             while (pairs.next()) |entry| {
                 if (count == Effect.Gradient.max_stops) break;
-                const colon = std.mem.indexOfScalar(u8, entry, ':') orelse continue;
+                const colon = std.mem.findScalar(u8, entry, ':') orelse continue;
                 gradient.stops[count] = .{
                     .at = parseNumber(entry[0..colon]),
                     .color = parseColor(entry[colon + 1 ..]),
@@ -463,7 +463,7 @@ const Arguments = struct {
 
     fn command(self: Arguments) []const u8 {
         const first = self.part(0) orelse return "";
-        return if (std.mem.indexOfScalar(u8, first, '=')) |at| first[0..at] else first;
+        return if (std.mem.findScalar(u8, first, '=')) |at| first[0..at] else first;
     }
 
     /// One argument by name, or null.
@@ -477,7 +477,7 @@ const Arguments = struct {
     fn get(self: Arguments, name: []const u8) ?[]const u8 {
         var index: usize = 0;
         while (self.part(index)) |piece| : (index += 1) {
-            const at = std.mem.indexOfScalar(u8, piece, '=');
+            const at = std.mem.findScalar(u8, piece, '=');
             if (index == 0) {
                 const value = at orelse continue;
                 if (name.len == 0) return piece[value + 1 ..];
