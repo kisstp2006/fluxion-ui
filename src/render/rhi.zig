@@ -1605,8 +1605,9 @@ test "a frame too big for an empty atlas still fails" {
 }
 
 test "a run is placed by its own face's measurements" {
-    // Two fonts whose ascents differ, so a run drawn in the second but put on
-    // the first one's baseline would sit at the wrong height.
+    // Two fonts whose ascents differ by enough to put their baselines on
+    // different pixels, so a run drawn in the second but put on the first
+    // one's baseline would sit at the wrong height.
     const sans_bytes = try fontFile(testing.allocator, &.{
         "C:/Windows/Fonts/arial.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -1621,7 +1622,7 @@ test "a run is placed by its own face's measurements" {
     const sans: font.Font = try .init(sans_bytes);
     const mono: font.Font = try .init(mono_bytes);
     const faces = [_]*const font.Font{ &sans, &mono };
-    if (sans.at(40).ascent() == mono.at(40).ascent()) return error.SkipZigTest;
+    if (@round(100 + sans.at(40).ascent()) == @round(100 + mono.at(40).ascent())) return error.SkipZigTest;
 
     var device: rhi.Device = try .init(testing.allocator, .{ .backend = .none });
     defer device.deinit();
@@ -1644,10 +1645,10 @@ test "a run is placed by its own face's measurements" {
     for (faces, renderer.instances.items, 0..) |face, instance, slot| {
         const entry = renderer.atlas.entries.get(.{ .face = @intCast(slot), .glyph = face.glyphFor('H'), .size = 40 }) orelse
             return error.TestUnexpectedResult;
-        // One ascent down the line, less how far above the baseline the
-        // glyph's top row is - both in the run's own face.
-        const top = 100 + face.at(40).ascent() - @as(f32, @floatFromInt(entry.top));
-        try testing.expectApproxEqAbs(top, instance.rect[1], 0.001);
+        // One ascent down the line, on a whole pixel, less how far above the
+        // baseline the glyph's top row is - both in the run's own face.
+        const top = @round(100 + face.at(40).ascent()) - @as(f32, @floatFromInt(entry.top));
+        try testing.expectEqual(top, instance.rect[1]);
     }
 }
 
