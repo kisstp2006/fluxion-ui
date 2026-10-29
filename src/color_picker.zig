@@ -43,6 +43,8 @@ pub const Style = struct {
     border: Color = .hex(0x505050),
     accent: Color = .hex(0x4C9AFF),
     checker: Color = .hex(0x6A6A6A),
+    /// How round its plates, fields and bars are.
+    radius: f32 = 3,
 };
 
 pub const Options = struct {
@@ -53,6 +55,12 @@ pub const Options = struct {
     /// Whether it picks an alpha too; without, the alpha stays as it was.
     alpha: bool = true,
     style: Style = .{},
+    /// The wheel as one picture - the texture `wheelPixels` fills, in the
+    /// renderer's table - drawn smooth; without, it is drawn as spokes.
+    wheel_image: ?u32 = null,
+    /// Colours to take at a press, in a row under the views: the ones used
+    /// last, a palette. The alpha stays as it is.
+    swatches: []const Color = &.{},
 };
 
 pub const State = struct {
@@ -104,7 +112,7 @@ pub fn picker(ui: *Ui, state: *State, options: Options) bool {
     {
         ui.open(.{ .direction = .left_to_right, .gap = 6, .align_y = .center });
         defer ui.close();
-        ui.open(.{ .id = names.of("swatches"), .width = .fixed(48), .height = .fixed(22), .direction = .left_to_right, .border = .all(style.border, 1) });
+        ui.open(.{ .id = names.of("swatches"), .width = .fixed(48), .height = .fixed(22), .direction = .left_to_right, .corner_radius = .all(style.radius), .border = .all(style.border, 1), .clip = .both });
         swatch(ui, names.of("before"), state.before, style);
         swatch(ui, names.of("after"), state.color(), style);
         ui.close();
@@ -113,8 +121,10 @@ pub fn picker(ui: *Ui, state: *State, options: Options) bool {
             changed = true;
         }
         changed = hexField(ui, state, style, names.of("hex")) or changed;
+        ui.open(.{ .direction = .left_to_right, .gap = 2, .padding = .all(2), .corner_radius = .all(style.radius + 1), .background_color = style.field, .border = .all(style.border, 1) });
         if (button(ui, names.of("square-mode"), "Square", state.mode == .square, style)) state.mode = .square;
         if (button(ui, names.of("wheel-mode"), "Wheel", state.mode == .wheel, style)) state.mode = .wheel;
+        ui.close();
     }
 
     {
@@ -131,6 +141,32 @@ pub fn picker(ui: *Ui, state: *State, options: Options) bool {
             },
         }
         if (options.alpha) alphaBar(ui, state, options, names.of("alpha"));
+    }
+
+    // The colours to take at a press.
+    if (options.swatches.len > 0) {
+        ui.open(.{ .direction = .left_to_right, .gap = 4, .wrap = true, .wrap_gap = 4 });
+        defer ui.close();
+        for (options.swatches, 0..) |offered, i| {
+            var buffer: [16]u8 = undefined;
+            const id = names.of(std.mem.print(&buffer, "swatch-{d}", .{i}) catch "swatch");
+            const lit = ui.isPointerOver(id);
+            ui.open(.{
+                .id = id,
+                .width = .fixed(18),
+                .height = .fixed(18),
+                .corner_radius = .all(style.radius),
+                .background_color = offered.withAlpha(1),
+                .border = .all(if (lit) style.text else style.border, 1),
+            });
+            ui.close();
+            if (ui.isElementReleased(id)) {
+                const kept = state.alpha;
+                state.set(offered);
+                state.alpha = kept;
+                changed = true;
+            }
+        }
     }
 
     // The channels, then hue, saturation and value.
@@ -266,10 +302,9 @@ fn button(ui: *Ui, id: []const u8, label: []const u8, on: bool, style: Style) bo
     const pressed = ui.isElementReleased(id);
     ui.open(.{
         .id = id,
-        .padding = .xy(6, 2),
-        .corner_radius = .all(3),
+        .padding = .xy(8, 2),
+        .corner_radius = .all(style.radius),
         .background_color = if (on) style.accent.withAlpha(0.35) else if (ui.isPointerOver(id)) style.border else .transparent,
-        .border = .all(style.border, 1),
     });
     ui.text(label, .{ .font_size = style.font_size - 1, .color = if (on) style.text else style.dim });
     ui.close();
@@ -284,6 +319,7 @@ fn square(ui: *Ui, state: *const State, options: Options, id: []const u8) void {
         .id = id,
         .width = .fixed(side),
         .height = .fixed(side),
+        .corner_radius = .all(options.style.radius),
         .background_color = .white,
         .gradient = .{ .to = pure },
     });
@@ -291,6 +327,7 @@ fn square(ui: *Ui, state: *const State, options: Options, id: []const u8) void {
     ui.empty(.{
         .width = .fixed(side),
         .height = .fixed(side),
+        .corner_radius = .all(options.style.radius),
         .background_color = .rgba(0, 0, 0, 0),
         .gradient = .{ .to = .black, .toward = .down },
         .floating = .{ .attach = .parent, .z_index = 1 },
@@ -344,6 +381,7 @@ fn valueBar(ui: *Ui, state: *const State, options: Options, id: []const u8) void
         .id = id,
         .width = .fixed(bar_width),
         .height = .fixed(height),
+        .corner_radius = .all(options.style.radius),
         .background_color = Color.hsv(state.hue, state.saturation, 1, 1),
         .gradient = .{ .to = .black, .toward = .down },
     });
@@ -385,10 +423,31 @@ fn wheel(ui: *Ui, state: *const State, options: Options, id: []const u8) void {
     const radius = side / 2;
     ui.open(.{ .id = id, .width = .fixed(side), .height = .fixed(side) });
     defer ui.close();
-    const spokes = 120;
-    const thickness = 2 * std.math.pi * radius / spokes * 1.6;
-    for (0..spokes) |i| {
-        const turn = @as(f32, @floatFromInt(i)) / spokes;
+    if (options.wheel_image) |slot| {
+        // One picture, smooth to its edge.
+        ui.empty(.{ .width = .fixed(side), .height = .fixed(side), .image = .{ .texture = slot }, .floating = .{ .attach = .parent } });
+    } else spokes(ui, options, side);
+    // The value, as black over the whole wheel.
+    ui.empty(.{
+        .width = .fixed(side),
+        .height = .fixed(side),
+        .corner_radius = .all(radius),
+        .background_color = .rgba(0, 0, 0, 1 - state.value),
+        .floating = .{ .attach = .parent, .z_index = 1 },
+    });
+    const angle = state.hue * 2 * std.math.pi;
+    marker(ui, radius + @cos(angle) * state.saturation * radius, radius + @sin(angle) * state.saturation * radius, state.color());
+}
+
+/// The wheel drawn as thin bars out from the middle, each fading from white
+/// to its hue, turned round the middle, a clean edge over their square
+/// ends: where the program gives it no picture.
+fn spokes(ui: *Ui, options: Options, side: f32) void {
+    const radius = side / 2;
+    const count = 120;
+    const thickness = 2 * std.math.pi * radius / count * 1.6;
+    for (0..count) |i| {
+        const turn = @as(f32, @floatFromInt(i)) / count;
         ui.empty(.{
             .width = .fixed(radius),
             .height = .fixed(thickness),
@@ -398,15 +457,6 @@ fn wheel(ui: *Ui, state: *const State, options: Options, id: []const u8) void {
             .floating = .{ .attach = .parent, .offset = .{ .x = radius, .y = radius - thickness / 2 } },
         });
     }
-    // The value, as black over the whole wheel.
-    ui.empty(.{
-        .width = .fixed(side),
-        .height = .fixed(side),
-        .corner_radius = .all(radius),
-        .background_color = .rgba(0, 0, 0, 1 - state.value),
-        .floating = .{ .attach = .parent, .z_index = 1 },
-    });
-    // A clean edge over the spokes' square ends.
     ui.empty(.{
         .width = .fixed(side + 4),
         .height = .fixed(side + 4),
@@ -414,8 +464,29 @@ fn wheel(ui: *Ui, state: *const State, options: Options, id: []const u8) void {
         .border = .all(options.style.field, 3),
         .floating = .{ .attach = .parent, .offset = .{ .x = -2, .y = -2 }, .z_index = 1 },
     });
-    const angle = state.hue * 2 * std.math.pi;
-    marker(ui, radius + @cos(angle) * state.saturation * radius, radius + @sin(angle) * state.saturation * radius, state.color());
+}
+
+/// The wheel's picture, `side` pixels square, as RGBA into `into`: every
+/// hue round it as the picker reads a press - red to the right, on round
+/// downwards - white in the middle and the pure hue at its edge, the edge
+/// smoothed over a pixel and nothing outside it. What `Options.wheel_image`
+/// shows, once the program has made a texture of it.
+pub fn wheelPixels(side: u32, into: []u8) void {
+    std.debug.assert(into.len >= @as(usize, side) * side * 4);
+    const half = @as(f32, @floatFromInt(side)) / 2;
+    for (0..side) |y| for (0..side) |x| {
+        const dx = @as(f32, @floatFromInt(x)) + 0.5 - half;
+        const dy = @as(f32, @floatFromInt(y)) + 0.5 - half;
+        const distance = @sqrt(dx * dx + dy * dy);
+        const hue = @mod(std.math.atan2(dy, dx) / (2 * std.math.pi), 1);
+        const c = Color.hsv(hue, std.math.clamp(distance / half, 0, 1), 1, 1);
+        const coverage = std.math.clamp(half - distance + 0.5, 0, 1);
+        const at = (y * side + x) * 4;
+        into[at] = byte(c.r);
+        into[at + 1] = byte(c.g);
+        into[at + 2] = byte(c.b);
+        into[at + 3] = byte(coverage);
+    };
 }
 
 /// The colour as `#RRGGBB`, or `#RRGGBBAA` when it is not opaque.
@@ -481,7 +552,7 @@ fn field(ui: *Ui, style: Style, id: []const u8, width: f32) void {
         .width = .fixed(width),
         .height = .fixed(@as(f32, @floatFromInt(style.font_size)) + 8),
         .padding = .xy(4, 2),
-        .corner_radius = .all(3),
+        .corner_radius = .all(style.radius),
         .background_color = style.field,
         .border = .all(if (ui.isFocused(id)) style.accent else style.border, 1),
     }, .{
@@ -571,4 +642,62 @@ test "a press on the square, a bar or the wheel takes the colour where it is, an
     try testing.expectEqual(Part.wheel, state.held);
     try testing.expect(state.hue < 0.02 or state.hue > 0.98);
     try testing.expect(state.saturation > 0.9);
+}
+
+test "the wheel's picture is white in the middle, each hue at its edge where a press reads it, and nothing outside it" {
+    const side = 64;
+    var pixels: [side * side * 4]u8 = undefined;
+    wheelPixels(side, &pixels);
+    const at = struct {
+        fn at(p: []const u8, x: usize, y: usize) [4]u8 {
+            return p[(y * side + x) * 4 ..][0..4].*;
+        }
+    }.at;
+    const middle = at(&pixels, side / 2, side / 2);
+    try testing.expect(middle[0] > 240 and middle[1] > 240 and middle[2] > 240 and middle[3] == 255);
+    // Right of the middle, near the edge: red. Below it: a third round, green-ish.
+    const right = at(&pixels, side - 3, side / 2);
+    try testing.expect(right[0] > 220 and right[1] < 60 and right[3] == 255);
+    const below = at(&pixels, side / 2, side - 3);
+    try testing.expect(below[1] > below[2] and below[3] == 255);
+    // The corner is outside it.
+    try testing.expectEqual(@as(u8, 0), at(&pixels, 0, 0)[3]);
+}
+
+test "a swatch pressed is taken, the alpha kept; and a wheel given its picture draws it as one" {
+    var ui: Ui = .init(testing.allocator);
+    defer ui.deinit();
+    ui.setMeasurer(.monospace(0.5, 1.0));
+    var state: State = .init(Color.hex(0xFF0000).withAlpha(0.5));
+    const offered = [_]Color{ .hex(0x00FF00), .hex(0x0000FF) };
+    const frame = struct {
+        fn run(u: *Ui, s: *State, colours: []const Color) !bool {
+            u.begin(.init(600, 500));
+            u.open(.{ .width = .grow, .height = .grow });
+            const changed = picker(u, s, .{ .id = "p", .size = 100, .swatches = colours, .wheel_image = 7 });
+            u.close();
+            _ = try u.end();
+            return changed;
+        }
+    }.run;
+    _ = try frame(&ui, &state, &offered);
+    const box = ui.boxOf("p-swatch-1").?;
+    ui.setPointer(box.x + 5, box.y + 5, true);
+    _ = try frame(&ui, &state, &offered);
+    ui.setPointer(box.x + 5, box.y + 5, false);
+    try testing.expect(try frame(&ui, &state, &offered));
+    try testing.expect(state.color().b > 0.99 and state.color().r < 0.01);
+    try testing.expectApproxEqAbs(@as(f32, 0.5), state.alpha, 0.001);
+
+    state.mode = .wheel;
+    _ = try frame(&ui, &state, &offered);
+    ui.begin(.init(600, 500));
+    ui.open(.{ .width = .grow, .height = .grow });
+    _ = picker(&ui, &state, .{ .id = "p", .size = 100, .swatches = &offered, .wheel_image = 7 });
+    ui.close();
+    var images: usize = 0;
+    for (try ui.end()) |c| {
+        if (c.config == .image and c.config.image.texture == 7) images += 1;
+    }
+    try testing.expectEqual(@as(usize, 1), images);
 }
