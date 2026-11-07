@@ -10,8 +10,8 @@
         // a point. A layout is arithmetic, and this is the package whose job
         // that is.
         .fluxion_math = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-math#f293d43436e9c8f8fb2fb656732792597cf5ddfe",
-            .hash = "fluxion_math-0.3.0-dfpZBcFUBAC-eB5TEpCW-PdkIUGEurBEI8cTvyvbFc_r",
+            .url = "git+https://github.com/kisstp2006/fluxion-math#9cf1445d5b19a380f147d1d66609d711f0d7229f",
+            .hash = "fluxion_math-0.3.0-dfpZBZPiBwD77W5yAG32Eb7y0bFvpKxChZcQhspejR_N",
         },
 
         // Where one emoji's characters end - where a caret stops in a text
