@@ -78,6 +78,46 @@ pub fn build(b: *std.Build) void {
     });
     test_step.dependOn(&b.addRunArtifact(raster_tests).step);
 
+    // zig build bench [-- --out ui.json]: frames at 1k and 10k elements,
+    // input, and the glyph atlas, timed. Always optimised, the library and
+    // what it is built on too: a debug build's timings say nothing.
+    {
+        const bench_optimize: std.lang.Optimize = if (optimize == .debug) .fast else optimize;
+        const bench_math = b.dependency("fluxion_math", .{ .target = target, .optimize = bench_optimize });
+        const bench_font = b.dependency("fluxion_font", .{ .target = target, .optimize = bench_optimize });
+        const bench_lib = b.createModule(.{
+            .root_source_file = b.path("src/root.zig"),
+            .target = target,
+            .optimize = bench_optimize,
+            .imports = &.{
+                .{ .name = "fluxion_math", .module = bench_math.module("fluxion_math") },
+                .{ .name = "fluxion_font", .module = bench_font.module("fluxion_font") },
+            },
+        });
+        const bench_atlas = b.createModule(.{
+            .root_source_file = b.path("src/render/Atlas.zig"),
+            .target = target,
+            .optimize = bench_optimize,
+            .imports = &.{.{ .name = "fluxion_font", .module = bench_font.module("fluxion_font") }},
+        });
+        const bench = b.addExecutable(.{
+            .name = "fluxion-ui-bench",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("bench/bench.zig"),
+                .target = target,
+                .optimize = bench_optimize,
+                .imports = &.{
+                    .{ .name = "fluxion_ui", .module = bench_lib },
+                    .{ .name = "fluxion_font", .module = bench_font.module("fluxion_font") },
+                    .{ .name = "ui_atlas", .module = bench_atlas },
+                },
+            }),
+        });
+        const run_bench = b.addRunArtifact(bench);
+        run_bench.addPassthruArgs();
+        b.step("bench", "Time frames at 1k and 10k elements, input, and the glyph atlas").dependOn(&run_bench.step);
+    }
+
     // zig build docs -> zig-out/docs
     const docs_lib = b.addLibrary(.{
         .name = "fluxion-ui",

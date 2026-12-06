@@ -1571,6 +1571,7 @@ draws the same boxes.
 ```bash
 zig build test        # the suite
 zig build docs        # API docs into zig-out/docs
+zig build bench       # frames at 1k/10k elements, input, atlas timed; -- --out ui.json
 ```
 
 The tests come in three layers. The layout ones are layouts with known right
