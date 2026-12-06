@@ -10,8 +10,8 @@
         // a point. A layout is arithmetic, and this is the package whose job
         // that is.
         .fluxion_math = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-math#f66b501c26afc66cbfd3a039222d21d8a0aedfa8",
-            .hash = "fluxion_math-0.3.0-dfpZBebsBwChI84wBiqg5vGYW6RMxVCFWu1pBL0xHex4",
+            .url = "git+https://github.com/kisstp2006/fluxion-math#3e12667ebdf0a99269350b19272c6b97c0b5e963",
+            .hash = "fluxion_math-0.3.0-dfpZBTnCCAA0ZMzOjotFT1kwTIpSdK7Xgm9XZV0gf9of",
         },
 
         // Where one emoji's characters end - where a caret stops in a text
@@ -19,8 +19,8 @@
         // how wide a run of text is and does not care who answers - see
         // `text.Measurer`.
         .fluxion_font = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-font#374618d534f2a15fd90b8b60f869220fb360ccdd",
-            .hash = "fluxion_font-0.2.1-f3pT4t5JBgAGyNhOyY8rGR6i7Xv_p0NPGpJ2zfbYl0T8",
+            .url = "git+https://github.com/kisstp2006/fluxion-font#c078f3f30a6b042c6b8d543a7a09b2e4bcd1a918",
+            .hash = "fluxion_font-0.2.1-f3pT4itOBgD0zw131xj8_f6FztlwhJgR0EzdDGYRaRDr",
         },
     },
     .paths = .{
