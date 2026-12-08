@@ -2,6 +2,7 @@
 // The C# layer against the core: every struct the size of the C one, a frame
 // laid out, controls pressed, dragged and typed into, a theme read back and a
 // frame drawn into pixels. Run with `zig build test-managed`.
+using Font = Fluxion.RendererCore.Fonts.Font;
 using Fluxion.RendererCore.UI;
 
 static unsafe class Program
@@ -53,6 +54,7 @@ static unsafe class Program
         Controls();
         Theme();
         Drawing();
+        DrawsWithAFont();
         Console.WriteLine($"Fluxion.UI: {checks} checks passed");
         return 0;
     }
@@ -179,7 +181,7 @@ static unsafe class Program
         ui.Empty(new Declaration { Width = Sizing.Fixed(2), Height = Sizing.Fixed(2), BackgroundColor = Ui.Hex(0xFF0000) });
         ui.Close();
         ReadOnlySpan<Command> drawn = ui.End();
-        using var raster = new Raster(0);
+        using var raster = new Raster(null);
         uint[] pixels = new uint[16];
         fixed (uint* p = pixels)
         {
@@ -187,5 +189,23 @@ static unsafe class Program
             Check(raster.Draw(target, drawn, Ui.Hex(0x0000FF)) == 0, "drawn");
         }
         Check(pixels[0] == 0xFFFF0000 && pixels[5] == 0xFFFF0000 && pixels[3] == 0xFF0000FF && pixels[15] == 0xFF0000FF, "into the pixels");
+    }
+
+    // Fluxion Font's test font: "A" a square, "B" a triangle, 1000 units an em.
+    static readonly byte[] Fixture = Convert.FromHexString("000100000008000000000000636d6170000000000000008c0000002c676c796600000000000000b8000000486865616400000000000001000000003668686561000000000000013800000024686d7478000000000000015c0000000c6b65726e0000000000000168000000186c6f63610000000000000180000000086d61787000000000000001880000000600000001000300010000000c00040020000000040004000100000042ffff00000041ffffffc00001000000000002006400000384038400020006000001000101010101006401900190fe0c000000c8000000000384fc7c006400c80000ff3800ffff0064ffec01f401ae000b00010032ffec20000001000000010000000000005f0f3cf5000003e8000000000000000000000000000000000000ffec03e80384000000080002000000000000000100000320ff38005a03e800000000000000010000000000000000000000000000000301f4000003e800640258003200000001000000140001000100060000000000010002ffba00000000001a00240000500000030000");
+
+    static void DrawsWithAFont()
+    {
+        using var font = new Font(Fixture);
+        using var ui = Made();
+        ui.Begin(Surface.Of(32, 32));
+        ui.Text("AB"u8, new TextStyle { FontSize = 24, Color = Ui.Hex(0xFFFFFF) });
+        ReadOnlySpan<Command> drawn = ui.End();
+        using var raster = new Raster(font);
+        raster.SetFaces(font, font);
+        uint[] pixels = new uint[32 * 32];
+        fixed (uint* p = pixels)
+            Check(raster.Draw(Ui.TargetOf(p, 32, 32), drawn, Ui.Hex(0x000000)) == 0, "drawn with a face");
+        Check(pixels.Any(x => x != 0xFF000000), "the glyphs inked");
     }
 }

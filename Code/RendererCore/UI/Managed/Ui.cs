@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using Font = Fluxion.RendererCore.Fonts.Font;
 
 namespace Fluxion.RendererCore.UI;
 
@@ -276,6 +277,14 @@ public abstract unsafe class Owned : IDisposable
     private protected virtual void Release() { }
 
     /// <summary>A copy on the native heap that lives as long as its owner.</summary>
+    /// <summary>The faces' fx_font pointers, in room when they fit.</summary>
+    private protected static ReadOnlySpan<nint> Handles(ReadOnlySpan<Font> faces, Span<nint> room)
+    {
+        var f = faces.Length <= room.Length ? room[..faces.Length] : new nint[faces.Length];
+        for (int i = 0; i < faces.Length; i++) f[i] = faces[i].Handle;
+        return f;
+    }
+
     private protected static T* Keep<T>(ref T* kept, ReadOnlySpan<T> items) where T : unmanaged
     {
         NativeMemory.Free(kept);
@@ -288,16 +297,18 @@ public abstract unsafe class Owned : IDisposable
 // ---- Renderers --------------------------------------------------------------
 
 /// <summary>The CPU renderer: commands into premultiplied 0xAARRGGBB pixels.</summary>
-public sealed unsafe partial class Raster(nint face) : Owned(Native.fx_ui_raster_create((void*)face))
+public sealed unsafe partial class Raster(Font? face) : Owned(Native.fx_ui_raster_create(face == null ? null : (void*)face.Handle))
 {
     private Picture* images;
     private protected override void Free(void* handle) => Native.fx_ui_raster_destroy(handle);
     private protected override void Release() { NativeMemory.Free(images); images = null; }
 
-    public void SetFaces(ReadOnlySpan<nint> faces)
+    /// <summary>The faces a text style's font number picks; the first is the default.</summary>
+    public void SetFaces(params ReadOnlySpan<Font> faces)
     {
-        fixed (nint* f = faces)
-            if (Native.fx_ui_raster_set_faces(Handle, (void**)f, (nuint)faces.Length) != 0) throw new OutOfMemoryException();
+        var f = Handles(faces, stackalloc nint[8]);
+        fixed (nint* p = f)
+            if (Native.fx_ui_raster_set_faces(Handle, (void**)p, (nuint)f.Length) != 0) throw new OutOfMemoryException();
     }
 
     public void SetForeground(uint rgba)
@@ -336,16 +347,18 @@ public sealed unsafe partial class Atlas : Owned
 }
 
 /// <summary>A frame as instanced quads and batches, for a GPU.</summary>
-public sealed unsafe partial class Batcher(nint face, uint atlasSize = 0) : Owned(Native.fx_ui_batcher_create((void*)face, atlasSize))
+public sealed unsafe partial class Batcher(Font? face, uint atlasSize = 0) : Owned(Native.fx_ui_batcher_create(face == null ? null : (void*)face.Handle, atlasSize))
 {
     private ulong* textures;
     private protected override void Free(void* handle) => Native.fx_ui_batcher_destroy(handle);
     private protected override void Release() { NativeMemory.Free(textures); textures = null; }
 
-    public void SetFaces(ReadOnlySpan<nint> faces)
+    /// <summary>The faces a text style's font number picks; the first is the default.</summary>
+    public void SetFaces(params ReadOnlySpan<Font> faces)
     {
-        fixed (nint* f = faces)
-            if (Native.fx_ui_batcher_set_faces(Handle, (void**)f, (nuint)faces.Length) != 0) throw new OutOfMemoryException();
+        var f = Handles(faces, stackalloc nint[8]);
+        fixed (nint* p = f)
+            if (Native.fx_ui_batcher_set_faces(Handle, (void**)p, (nuint)f.Length) != 0) throw new OutOfMemoryException();
     }
 
     /// <summary>What an image command's texture number means: a handle of the program's.</summary>

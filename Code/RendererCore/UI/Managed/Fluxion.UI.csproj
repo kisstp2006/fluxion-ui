@@ -6,14 +6,19 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
-    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>Fluxion.UI</PackageId>
     <Version>0.3.0</Version>
     <Description>C# API for the Fluxion UI C core: an immediate-mode interface, its kit of controls and runtime theme, and its CPU and GPU renderers.</Description>
     <!-- Where the shared library is: `zig build native` puts it in zig-out/bin (Windows) or zig-out/lib. -->
     <FluxionUiNativeDir Condition="'$(FluxionUiNativeDir)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildThisFileDirectory)../../../../zig-out/bin</FluxionUiNativeDir>
     <FluxionUiNativeDir Condition="'$(FluxionUiNativeDir)' == ''">$(MSBuildThisFileDirectory)../../../../zig-out/lib</FluxionUiNativeDir>
+    <!-- Fluxion.Font, whose Font the renderers take: `zig build` passes the pinned one; a checkout of
+         fluxion-font beside this one is the default. -->
+    <FluxionFontProject Condition="'$(FluxionFontProject)' == ''">$(MSBuildThisFileDirectory)../../../../../fluxion-font/Code/RendererCore/Fonts/Managed/Fluxion.Font.csproj</FluxionFontProject>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(FluxionFontProject)" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="$(FluxionUiNativeDir)/*fluxion_ui.so;$(FluxionUiNativeDir)/*fluxion_ui.dylib;$(FluxionUiNativeDir)/*fluxion_ui.dll"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

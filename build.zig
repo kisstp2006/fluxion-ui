@@ -81,11 +81,13 @@ pub fn build(b: *std.Build) void {
     managed.addFileArg(b.path(test_dir ++ "Fluxion.UI.Tests/Fluxion.UI.Tests.csproj"));
     managed.addArgs(&.{ "--configuration", "Release" });
     managed.addDirectoryArg2(shared.getEmittedBin().dirname(), .{ .prefix = "--property:FluxionUiNativeDir=", .make_absolute = true });
+    fontProject(managed, font);
     b.step("test-managed", "Run the C# layer's tests (.NET 10)").dependOn(&managed.step);
     // zig build test-aot: the same compiled ahead of time, as the engine is.
     const publish = b.addSystemCommand(&.{ dotnet, "publish", "--configuration", "Release", "--use-current-runtime", "--property:PublishAot=true" });
     publish.addFileArg(b.path(test_dir ++ "Fluxion.UI.Tests/Fluxion.UI.Tests.csproj"));
     publish.addDirectoryArg2(shared.getEmittedBin().dirname(), .{ .prefix = "--property:FluxionUiNativeDir=", .make_absolute = true });
+    fontProject(publish, font);
     const published = publish.addOutputDirectoryArg2("aot", .{ .prefix = "--output=", .make_absolute = true });
     const run_aot = std.Build.Step.Run.create(b, "run the C# tests ahead of time");
     run_aot.addFileArg(published.path(b, if (target.result.os.tag == .windows) "Fluxion.UI.Tests.exe" else "Fluxion.UI.Tests"));
@@ -124,6 +126,13 @@ pub fn build(b: *std.Build) void {
     const run_rhi_test = b.addRunArtifact(b.addExecutable(.{ .name = "fluxion-ui-rhi-tests", .root_module = rhi_test_mod }));
     run_rhi_test.expectExitCode(0);
     b.step("test-rhi", "Draw a frame on every GPU backend this machine has, against the CPU renderer").dependOn(&run_rhi_test.step);
+}
+
+/// Fluxion.Font as pinned, and its shared library, for the C# layer's
+/// reference to it.
+fn fontProject(run: *std.Build.Step.Run, font: *std.Build.Dependency) void {
+    run.addFileArg2(font.path("Code/RendererCore/Fonts/Managed/Fluxion.Font.csproj"), .{ .prefix = "--property:FluxionFontProject=", .make_absolute = true });
+    run.addDirectoryArg2(nativeOf(font, "fluxion_font").getEmittedBin().dirname(), .{ .prefix = "--property:FluxionFontNativeDir=", .make_absolute = true });
 }
 
 /// The headers the core and everything over it include: its own, Fluxion
