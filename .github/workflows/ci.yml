@@ -1,0 +1,41 @@
+# The tests on Linux and on Windows, for each push to main and each pull
+# request: the C core against the Zig library's trace and pixels, replayed to
+# the bit, the kit and the wasm32 build; then the C# layer on the JIT and
+# compiled ahead of time, as the engine ships.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: zig build test --summary all
+      - name: Test the C# layer
+        run: zig build test-managed --summary all
+      # NativeAOT links with the platform's own linker: clang on Linux, and on
+      # Windows MSVC's, which it finds through vswhere.
+      - name: Linker for NativeAOT (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y clang zlib1g-dev
+      - name: vswhere on the path (Windows)
+        if: runner.os == 'Windows'
+        run: echo "C:\Program Files (x86)\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH
+      - name: Test ahead of time
+        run: zig build test-aot --summary all

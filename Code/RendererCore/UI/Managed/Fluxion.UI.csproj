@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Fluxion.UI</PackageId>
+    <Version>0.3.0</Version>
+    <Description>C# API for the Fluxion UI C core: an immediate-mode interface, its kit of controls and runtime theme, and its CPU and GPU renderers.</Description>
+    <!-- Where the shared library is: `zig build native` puts it in zig-out/bin (Windows) or zig-out/lib. -->
+    <FluxionUiNativeDir Condition="'$(FluxionUiNativeDir)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildThisFileDirectory)../../../../zig-out/bin</FluxionUiNativeDir>
+    <FluxionUiNativeDir Condition="'$(FluxionUiNativeDir)' == ''">$(MSBuildThisFileDirectory)../../../../zig-out/lib</FluxionUiNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(FluxionUiNativeDir)/*fluxion_ui.so;$(FluxionUiNativeDir)/*fluxion_ui.dylib;$(FluxionUiNativeDir)/*fluxion_ui.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

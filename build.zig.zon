@@ -2,31 +2,42 @@
 
 .{
     .name = .fluxion_ui,
-    .version = "0.2.3",
+    .version = "0.3.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0x50b56cb5b3160e97,
     .dependencies = .{
-        // The library's one dependency, and it is one type deep: `Vec2`, for
-        // a point. A layout is arithmetic, and this is the package whose job
-        // that is.
+        .fluxion_foundation = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-foundation#e6d840da6883e2604f55a140177b3cc8814498c1",
+            .hash = "fluxion_foundation-0.1.0-mkzx8FxDAAC21koYy6Gfa0wpFwQV0-8AuOrBLZsegVpZ",
+        },
         .fluxion_math = .{
             .url = "git+https://github.com/kisstp2006/fluxion-math#a62db408cbf4ac095601b93e62e50bb9946c1383",
             .hash = "fluxion_math-0.3.0-dfpZBVvICQBESX_Kxz_h8DUuja5rMYIqvS1R6aRafUf8",
         },
-
-        // Where one emoji's characters end - where a caret stops in a text
-        // input - and what the renderer draws text with. A layout still asks
-        // how wide a run of text is and does not care who answers - see
-        // `text.Measurer`.
+        // Where one emoji's characters end, which is where a caret stops, and
+        // the glyphs the renderers draw.
         .fluxion_font = .{
             .url = "git+https://github.com/kisstp2006/fluxion-font#eb7bc8df2c0db5b9c712fd97ad03fc6cf044407c",
             .hash = "fluxion_font-0.2.1-f3pT4iivBACn66Fts8LQqsrjBvJV_zceoyOP8DqXvOk_",
+        },
+        .fluxion_shader = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-shader#6eb6b8276a53df86baa0b70640d7dff78ce5441d",
+            .hash = "fluxion_shader-0.2.1-FqFMEgw0CADXGFKx6khteX9i7JPlaVX2tEozxq-N0lMX",
+            .lazy = true,
+        },
+        .fluxion_rhi = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-rhi#59c45ea67807cf47918e7d32fe5eaab1a5052ca7",
+            .hash = "fluxion_rhi-0.3.0--pvwDxSZDAB7kGSyQldkyj0uzJbreEx7_iaKkXijawJJ",
+            .lazy = true,
         },
     },
     .paths = .{
         "build.zig",
         "build.zig.zon",
-        "src",
+        "Code",
+        "Data",
+        "Tools",
+        "UnitTests",
         "README.md",
         "LICENSE",
     },
