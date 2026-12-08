@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: BSD-2-Clause
+
+.{
+    .name = .fluxion_ui_zig_trace,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.0",
+    .fingerprint = 0x2a47ae24ed91c90b,
+    .dependencies = .{
+        // The last Zig version of this library: what the traces in
+        // Data/UnitTests/UI were written from.
+        .fluxion_ui_zig = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-ui#12325004a6d59f8e47d39a1a8faa75e10344cb97",
+            .hash = "fluxion_ui-0.2.3-lw4Ws_6xEABzfZN_Di9ujhdyU_iOjvvABVJYIgb3t_ff",
+        },
+        // The headers fluxion_ui.h includes, as the library pins them.
+        .fluxion_foundation = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-foundation#e6d840da6883e2604f55a140177b3cc8814498c1",
+            .hash = "fluxion_foundation-0.1.0-mkzx8FxDAAC21koYy6Gfa0wpFwQV0-8AuOrBLZsegVpZ",
+        },
+        .fluxion_math = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-math#a62db408cbf4ac095601b93e62e50bb9946c1383",
+            .hash = "fluxion_math-0.3.0-dfpZBVvICQBESX_Kxz_h8DUuja5rMYIqvS1R6aRafUf8",
+        },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "shim.zig", "fake" },
+}

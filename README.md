@@ -62,7 +62,8 @@ renderer of a program's own reads the same commands, or builds on `fx_ui_batcher
 
 It was a Zig library. The C core gives the Zig library's commands to the bit: the tests replay twelve scenes the Zig
 library wrote (`Data/UnitTests/UI/zig_trace.bin`, 145 421 words) and the pixels its CPU renderer drew
-(`zig_raster.bin`), and fail on a single bit.
+(`zig_raster.bin`), and fail on a single bit. `Tools/ZigTrace` writes both again from the last Zig version, through a
+shim that gives it `fluxion_ui.h`.
 
 ## The layers
 
@@ -165,6 +166,12 @@ zig build native            # the core as a static and a shared library, with it
 zig build bench [-- --out ui.json]
 ```
 
+```bash
+cd Tools/ZigTrace && zig build trace -- zig_trace.bin zig_raster.bin   # the Zig library's trace and pixels, again
+python Tools/Bindings/gen_cs.py Code/RendererCore/UI Code/RendererCore/UI/Managed   # Native.cs and Methods.cs
+python Tools/Bindings/gen_c3.py Code/RendererCore/UI > declarations.c3              # the C3 module's declarations
+```
+
 On Windows, NativeAOT links with MSVC's linker and finds it through `vswhere`, which has to be on the path
 (`C:\Program Files (x86)\Microsoft Visual Studio\Installer`).
 
@@ -173,6 +180,8 @@ On Windows, NativeAOT links with MSVC's linker and finds it through `vswhere`, w
 | `Code/RendererCore/UI/` | The headers, the core, the C3 module and the C# layer. |
 | `UnitTests/RendererCoreTest/UI/` | The C, C3, C# and RHI tests, and the trace replay. |
 | `Tools/Bench/` | The benchmark. |
+| `Tools/ZigTrace/` | The scene file over the last Zig version, which wrote `Data/UnitTests/UI/`. |
+| `Tools/Bindings/` | The generators of the C# layer's declarations and wrappers and the C3 module's declarations. |
 | `Data/UnitTests/UI/` | The Zig library's trace and pixels. |
 
 ## Requirements
