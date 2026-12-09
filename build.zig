@@ -111,7 +111,8 @@ pub fn build(b: *std.Build) void {
     const shader_dep = b.lazyDependency("fluxion_shader", .{ .target = target }) orelse return;
     const rhi_mod = b.createModule(.{ .target = target, .optimize = core_optimize, .link_libc = true, .pic = true });
     includes(b, rhi_mod);
-    rhi_mod.addCSourceFile(.{ .file = b.path(impl_dir ++ "fluxion_ui_rhi.c"), .flags = c_flags ++ &[_][]const u8{"-O3"} });
+    // C11 still, with C23's #embed for its shader, Data/Base/Shaders/UI/ui.fxs.
+    rhi_mod.addCSourceFile(.{ .file = b.path(impl_dir ++ "fluxion_ui_rhi.c"), .flags = c_flags ++ &[_][]const u8{ "-O3", "-Wno-c23-extensions" } });
     rhi_mod.linkLibrary(nativeOf(rhi_dep, "fluxion_rhi_static"));
     rhi_mod.linkLibrary(nativeOf(shader_dep, "fluxion_shader_static"));
     const rhi_lib = b.addLibrary(.{ .name = "fluxion_ui_rhi_static", .linkage = .static, .root_module = rhi_mod });

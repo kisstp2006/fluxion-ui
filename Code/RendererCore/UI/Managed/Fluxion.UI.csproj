@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(FluxionFontProject)" />
+    <EmbeddedResource Include="../../../../Data/Base/Shaders/UI/ui.fxs" LogicalName="Fluxion.UI.ui.fxs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(FluxionUiNativeDir)/*fluxion_ui.so;$(FluxionUiNativeDir)/*fluxion_ui.dylib;$(FluxionUiNativeDir)/*fluxion_ui.dll"

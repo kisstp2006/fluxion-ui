@@ -55,6 +55,7 @@ static unsafe class Program
         Theme();
         Drawing();
         DrawsWithAFont();
+        Check(Batcher.Shader.Contains("attribute vec4 a_fade : 7;"), "the instances' shader shipped with them");
         Console.WriteLine($"Fluxion.UI: {checks} checks passed");
         return 0;
     }

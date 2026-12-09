@@ -349,8 +349,23 @@ public sealed unsafe partial class Atlas : Owned
 /// <summary>A frame as instanced quads and batches, for a GPU.</summary>
 public sealed unsafe partial class Batcher(Font? face, uint atlasSize = 0) : Owned(Native.fx_ui_batcher_create(face == null ? null : (void*)face.Handle, atlasSize))
 {
+    private const string ShaderResource = "Fluxion.UI.ui.fxs";
+    private static string? shader;
     private ulong* textures;
     private protected override void Free(void* handle) => Native.fx_ui_batcher_destroy(handle);
+
+    /// <summary>The Fluxion Shader source that draws <see cref="Instances"/>, Data/Base/Shaders/UI/ui.fxs: a unit
+    /// square for each, which its kind makes a rectangle, a border, a shadow, a glyph, a colour glyph or a picture.
+    /// The C core's GPU renderer draws with the same file.</summary>
+    public static string Shader => shader ??= ReadShader();
+
+    private static string ReadShader()
+    {
+        using var stream = typeof(Batcher).Assembly.GetManifestResourceStream(ShaderResource)
+            ?? throw new InvalidOperationException($"no {ShaderResource} in the assembly");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
     private protected override void Release() { NativeMemory.Free(textures); textures = null; }
 
     /// <summary>The faces a text style's font number picks; the first is the default.</summary>

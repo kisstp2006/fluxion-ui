@@ -10,88 +10,12 @@
 #include "fluxion_ui_rhi.h"
 #include "fluxion_shader.h"
 
-/* One source, compiled at startup to GLSL, GLSL ES, HLSL and SPIR-V by
- * Fluxion Shader, so the four backends' versions cannot drift apart. */
-static const char ui_shader[] =
-    "attribute vec2 a_corner : 0;\n"
-    "attribute vec4 a_rect : 1;\n"
-    "attribute vec4 a_color : 2;\n"
-    "attribute vec4 a_radii : 3;\n"
-    "attribute vec4 a_uv : 4;\n"
-    "attribute vec4 a_params : 5;\n"
-    "attribute vec4 a_motion : 6;\n"
-    "attribute vec4 a_fade : 7;\n"
-    "varying vec2 v_local;\n"
-    "varying vec2 v_half;\n"
-    "varying vec4 v_color;\n"
-    "varying vec4 v_radii;\n"
-    "varying vec2 v_uv;\n"
-    "varying float v_border;\n"
-    "varying float v_textured;\n"
-    /* A border's four widths; a shadow's caster, its box and its corners. */
-    "varying vec4 v_sides;\n"
-    "varying vec4 v_caster;\n"
-    "uniform Frame : 0 { vec4 u_viewport; }\n"
-    "texture2d u_atlas : 0;\n"
-    "float roundedBox(vec2 p, vec2 b, vec4 r) {\n"
-    "    float radius = (p.x > 0.0) ? ((p.y < 0.0) ? r.y : r.z) : ((p.y < 0.0) ? r.x : r.w);\n"
-    "    vec2 q = abs(p) - b + radius;\n"
-    "    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;\n"
-    "}\n"
-    "vertex {\n"
-    "    vec2 pixel = a_rect.xy + a_corner * a_rect.zw;\n"
-    "    pixel = vec2(a_motion.x * pixel.x + a_motion.z * pixel.y, a_motion.y * pixel.x + a_motion.w * pixel.y) + a_params.zw;\n"
-    "    v_local = (a_corner - 0.5) * a_rect.zw;\n"
-    "    v_half = a_rect.zw * 0.5;\n"
-    "    float t = (a_params.y < 0.5) ? dot(a_corner, a_uv.xy) : 0.0;\n"
-    "    v_color = mix(a_color, a_fade, t);\n"
-    "    v_radii = a_radii;\n"
-    "    v_uv = mix(a_uv.xy, a_uv.zw, a_corner);\n"
-    "    v_border = a_params.x;\n"
-    "    v_textured = a_params.y;\n"
-    "    v_sides = a_fade;\n"
-    "    v_caster = a_uv;\n"
-    "    position = vec4(pixel.x / u_viewport.x * 2.0 - 1.0, 1.0 - pixel.y / u_viewport.y * 2.0, 0.0, 1.0);\n"
-    "}\n"
-    "fragment {\n"
-    /* A shadow: the box's distance through the logistic curve, within a
-     * percent of a Gaussian blur's edge, cut out under its caster. */
-    "    if (v_textured > 3.5) {\n"
-    "        float sigma = max(v_border, 0.01);\n"
-    "        vec2 core = max(v_half - vec2(3.0 * sigma), vec2(0.0));\n"
-    "        float d = roundedBox(v_local, core, v_radii);\n"
-    "        float soft = 1.0 / (1.0 + exp(min(1.702 * d / sigma, 60.0)));\n"
-    "        if (v_caster.z > 0.0) {\n"
-    "            float caster = roundedBox(v_local - v_caster.xy, v_caster.zw, v_sides);\n"
-    "            soft = soft * (1.0 - clamp(0.5 - caster, 0.0, 1.0));\n"
-    "        }\n"
-    "        target = vec4(v_color.rgb, v_color.a * soft);\n"
-    /* An emoji: premultiplied in the atlas, divided back out for the
-     * straight-alpha blend. */
-    "    } else if (v_textured > 2.5) {\n"
-    "        vec4 texel = sample(u_atlas, v_uv);\n"
-    "        target = vec4(texel.rgb / max(texel.a, 0.0001), texel.a * v_color.a);\n"
-    "    } else if (v_textured > 0.5 && v_textured < 1.5) {\n"
-    "        target = vec4(v_color.rgb, v_color.a * sample(u_atlas, v_uv).a);\n"
-    "    } else {\n"
-    "        float outer = roundedBox(v_local, v_half, v_radii);\n"
-    "        float alpha = clamp(0.5 - outer, 0.0, 1.0);\n"
-    "        if (v_textured > 1.5) {\n"
-    "            vec4 texel = sample(u_atlas, v_uv);\n"
-    "            target = vec4(texel.rgb * v_color.rgb, texel.a * v_color.a * alpha);\n"
-    "        } else {\n"
-    "            if (v_border > 0.0) {\n"
-    "                vec4 s = v_sides;\n"
-    "                vec2 inner_half = max(v_half - vec2(s.x + s.z, s.y + s.w) * 0.5, vec2(0.0));\n"
-    "                vec2 inner_centre = vec2(s.x - s.z, s.y - s.w) * 0.5;\n"
-    "                vec4 inner_radii = max(v_radii - vec4(max(s.x, s.y), max(s.z, s.y), max(s.z, s.w), max(s.x, s.w)), vec4(0.0));\n"
-    "                float inner = roundedBox(v_local - inner_centre, inner_half, inner_radii);\n"
-    "                alpha *= clamp(0.5 + inner, 0.0, 1.0);\n"
-    "            }\n"
-    "            target = vec4(v_color.rgb, v_color.a * alpha);\n"
-    "        }\n"
-    "    }\n"
-    "}\n";
+/* One source, Data/Base/Shaders/UI/ui.fxs, which the C# layer ships too,
+ * compiled at startup to GLSL, GLSL ES, HLSL and SPIR-V by Fluxion Shader, so
+ * the four backends' versions cannot drift apart. */
+static const char ui_shader[] = {
+#embed "../../../../Data/Base/Shaders/UI/ui.fxs"
+};
 
 struct fx_ui_rhi {
     fx_rhi_device *device;
@@ -114,7 +38,7 @@ static int ui_compile(fx_ui_rhi *r, char *log, size_t capacity) {
     fx_shader_options options = fx_shader_default_options();
     const fx_shader_allocator memory = { ui_shader_realloc, NULL };
     const fx_shader_module *module = NULL;
-    int status = fx_shader_compile(ui_shader, sizeof ui_shader - 1, &options, &memory, &module);
+    int status = fx_shader_compile(ui_shader, sizeof ui_shader, &options, &memory, &module);
     if (!module) return status == FX_SHADER_OUT_OF_MEMORY ? FX_UI_OUT_OF_MEMORY : FX_UI_SHADER_FAILED;
     if (status != FX_SHADER_OK) {
         if (log && capacity) {
