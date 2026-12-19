@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Geometry, colour, the id hash and the text measuring every pass leans on. */
 
 #include "fluxion_ui_internal.h"

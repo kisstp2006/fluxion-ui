@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause AND MIT */
+/* SPDX-License-Identifier: (MIT OR Apache-2.0) AND MIT */
 /* Sine, cosine, arc tangent, exponent, logarithm and power of a float, the
  * library's own, so a frame draws the same on every machine and C library and
  * builds freestanding: musl's sinf, cosf, atanf, atan2f, expf and logf as

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Frames of an interface at 1k and 10k elements, the pointer and the keys
  * going into one, the glyph atlas, and the two renderers' share of a frame,
  * timed: the Zig library's cases, so the two print side by side.

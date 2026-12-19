@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The C API of fluxion_ui.h over the Zig library, with the C library's
 //! zero-is-default conventions read the way the C core reads them: the same

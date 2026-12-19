@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The kit's theme - palettes, sizes, every look's recipe, a theme's text -
  * and what it keeps between frames: motions, and the controls' own state. */
 

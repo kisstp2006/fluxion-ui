@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C API's constants, structs and functions, as fluxion_ui.h,
 // fluxion_ui_kit.h and fluxion_ui_draw.h declare them. Every struct is laid
 // out as the C one is: pass it, or a pointer to it, as it is.

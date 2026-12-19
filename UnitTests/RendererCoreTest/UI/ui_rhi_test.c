@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* One frame drawn by fluxion_ui_rhi on every GPU backend this machine opens,
  * read back, and held against the same frame from the CPU renderer: the two
  * are different rasterisers, so they are allowed to disagree a little at an

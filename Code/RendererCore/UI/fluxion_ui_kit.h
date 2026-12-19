@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Controls made of the library's own elements, and the theme they are drawn
  * in: a palette of named colours, sizes worked out from a few metrics, and a
  * recipe for each kind of surface (a look) in each state it can be in. All of

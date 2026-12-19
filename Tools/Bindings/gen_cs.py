@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """The C# layer's Native.cs and Methods.cs, from the C headers; Ui.cs holds what
 it leaves to be written by hand.
 
@@ -258,7 +258,7 @@ for body in texts:
         wrappers.setdefault(owner or "Ui", []).append(text)
 
 with open(f"{out_dir}/Native.cs", "w", encoding="utf-8", newline="\n") as f:
-    f.write("""// SPDX-License-Identifier: BSD-2-Clause
+    f.write("""// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C API's constants, structs and functions, as fluxion_ui.h,
 // fluxion_ui_kit.h and fluxion_ui_draw.h declare them. Every struct is laid
 // out as the C one is: pass it, or a pointer to it, as it is.
@@ -297,7 +297,7 @@ namespace Fluxion.RendererCore.UI;
     f.write("\n".join(imports) + "\n}\n")
 
 with open(f"{out_dir}/Methods.cs", "w", encoding="utf-8", newline="\n") as f:
-    f.write("""// SPDX-License-Identifier: BSD-2-Clause
+    f.write("""// SPDX-License-Identifier: MIT OR Apache-2.0
 // Every function of the C API that needs no more than its arguments turned
 // into pointers: a name a span of UTF-8 ("save"u8), options an `in` struct
 // left at zero for every default, a value it changes a `ref`.

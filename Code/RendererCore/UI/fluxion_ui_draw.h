@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Drawing a frame's commands: on the CPU into a buffer of pixels, with no GPU
  * and no window (a framebuffer, a shared-memory window, a test); and a glyph
  * atlas for a GPU renderer to upload. Glyphs come from Fluxion Font.

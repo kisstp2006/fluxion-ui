@@ -190,11 +190,10 @@ Zig 0.17 to build; C11 for the core. .NET 10 for the C# layer, c3c 0.8 for the C
 
 ## License
 
-`SPDX-License-Identifier: BSD-2-Clause`
+`SPDX-License-Identifier: MIT OR Apache-2.0`
 
-[BSD 2-Clause](LICENSE) - permissive, and short enough to read in a minute. The two obligations are that the copyright
-notice travels with the source, and that a binary built from it reproduces the notice in its documentation.
+MIT OR Apache-2.0, at your option: [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE) - permissive: use it,
+change it, ship it, in anything, under whichever of the two suits you.
 
-Fluxion libraries are licensed by layer: the foundation is CC0, the engine infrastructure is BSL-1.0, and what builds
-on top of it - this, and [Fluxion Font](https://github.com/kisstp2006/fluxion-font) - is BSD.
-[Ply](https://github.com/TheRedDeveloper/ply-engine), whose layout this is a port of, is 0BSD and asks for nothing.
+Every Fluxion library is under the same two. [Ply](https://github.com/TheRedDeveloper/ply-engine), whose layout this
+is a port of, is 0BSD and asks for nothing.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The CPU renderer, its glyph cache, the GPU renderers' glyph atlas and the
  * markup effects both draw with. */
 

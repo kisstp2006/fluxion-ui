@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Scenes played through the C API, every frame's commands and what the
  * interface answers written out word by word: with --write into a file, or
  * else checked against one the Zig library wrote from these same scenes, word

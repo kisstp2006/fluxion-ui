@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The kit: its theme read and written, its numbers and times said, and its
  * controls pressed, dragged and typed into with a pointer of the test's. */
 

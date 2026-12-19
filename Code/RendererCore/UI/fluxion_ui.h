@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 #ifndef FLUXION_UI_H
 #define FLUXION_UI_H
 

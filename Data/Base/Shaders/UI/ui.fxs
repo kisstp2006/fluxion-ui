@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // fx_ui_batcher's instances: a unit square drawn once for each, which the instance's kind makes a rectangle, a border,
 // a shadow, a glyph, a colour glyph or a picture. Fluxion Shader compiles it for every backend at startup.
 

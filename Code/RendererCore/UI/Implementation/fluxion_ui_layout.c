@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Declaring a frame and laying it out: open and close fit each element to
  * its children; at the end each axis is grown and shrunk from the root
  * down, text wrapped, and everything placed and drawn. */

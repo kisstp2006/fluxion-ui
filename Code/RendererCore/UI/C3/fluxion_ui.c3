@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 <*
  Fluxion UI for C3: the immediate-mode interface, its kit of controls and
  theme, and its renderers, through the C core (../fluxion_ui.h,

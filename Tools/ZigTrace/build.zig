@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! zig build trace -- <out>: the scene file the C tests replay
 //! (UnitTests/RendererCoreTest/UI/ui_trace.c), run over the last Zig version

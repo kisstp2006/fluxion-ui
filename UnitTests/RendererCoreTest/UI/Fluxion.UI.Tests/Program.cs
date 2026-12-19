@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C# layer against the core: every struct the size of the C one, a frame
 // laid out, controls pressed, dragged and typed into, a theme read back and a
 // frame drawn into pixels. Run with `zig build test-managed`.

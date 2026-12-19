@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The commands through Fluxion RHI: fx_ui_batcher's instances in one buffer,
  * drawn a batch at a time under one shader that tells a rectangle, a border,
  * a shadow, a glyph, a colour glyph and a picture apart by the instance's

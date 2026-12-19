@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* fx_ui_end: grow and shrink each axis from the root down, wrap the text,
  * place everything and draw it, then the floating elements, the scroll
  * extents, what the pointer can find, and the callbacks. */

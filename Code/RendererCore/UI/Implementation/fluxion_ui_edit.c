@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A text field's state: its text, caret, selection, undo and redo, and the
  * walking a caret does a character - an emoji's whole cluster - at a time. */
 

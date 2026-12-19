@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // Every function of the C API that needs no more than its arguments turned
 // into pointers: a name a span of UTF-8 ("save"u8), options an `in` struct
 // left at zero for every default, a value it changes a `ref`.

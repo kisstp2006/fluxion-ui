@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C3 module against the core: a frame laid out, a control pressed, a
 // theme read back and a frame drawn into pixels. Run with
 // `zig build test-c3 -Dc3c=<path to c3c>`.

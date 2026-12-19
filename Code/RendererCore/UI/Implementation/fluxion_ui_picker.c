@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A colour picker made of the library's own elements: a saturation and value
  * square with a hue bar, or a hue wheel with a value bar, an alpha bar, the
  * colour before and after, hex and channel fields, and swatches. */

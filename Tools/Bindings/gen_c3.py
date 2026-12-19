@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """The C3 module's constants, types and extern functions, from the C headers, to
 standard output: C3/fluxion_ui.c3 holds them finished by hand.
 

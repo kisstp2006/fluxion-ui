@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 // Only the types rhi.zig's frame building names, for tracing it without a GPU.
 pub const types = struct {

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The kit's controls, each made of the library's own elements and dressed
  * from the theme in effect: see fluxion_ui_kit.h. */
 

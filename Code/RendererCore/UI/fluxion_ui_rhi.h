@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSD-2-Clause */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A frame's commands drawn through Fluxion RHI: one pipeline, one shader, one
  * instanced quad per rectangle, border, shadow, glyph and picture, and a draw
  * call per scissor or texture change. Built from fx_ui_batcher, which a
