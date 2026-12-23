@@ -178,6 +178,17 @@ static void controls(void) {
     fx_ui_close(ui);
 }
 
+/* Two rows whose names, paths as a rule, are the same for longer than a name is that the kit makes itself. */
+#define FOLDER "C:/a/folder/that/is/deep/enough/for/its/name/to/be/longer/than/any/that/the/kit/would/ever/make/up/by/itself/"
+static bool upper, lower;
+
+static void long_names(void) {
+    fx_ui_open(ui, &(fx_ui_declaration){ .width = FX_UI_GROW, .height = FX_UI_GROW, .direction = FX_UI_TOP_TO_BOTTOM });
+    fx_ui_tree_node(ui, S(FOLDER "upper"), S("Upper"), &upper, &(fx_ui_tree_options){ .has_children = true });
+    fx_ui_tree_node(ui, S(FOLDER "lower"), S("Lower"), &lower, &(fx_ui_tree_options){ .has_children = true });
+    fx_ui_close(ui);
+}
+
 /* Every other control once, to see that each closes what it opens. */
 static void everything(void) {
     fx_ui_open(ui, &(fx_ui_declaration){ .width = FX_UI_GROW, .height = FX_UI_GROW, .direction = FX_UI_TOP_TO_BOTTOM });
@@ -384,6 +395,14 @@ int main(void) {
     CHECK(!same(window, light.ink[FX_UI_INK_WINDOW]) && window.r > fx_ui_hex(0x0C0D0F).r);
     for (int i = 0; i < 20; i++) frame(-100, -100, false);
     CHECK(same(fx_ui_kit_ink(ui, FX_UI_INK_WINDOW), light.ink[FX_UI_INK_WINDOW]));
+
+    /* The arrow of a row with a long name opens that row alone. */
+    scene = long_names;
+    for (int i = 0; i < 3; i++) frame(-100, -100, false);
+    fx_ui_box row = box(FOLDER "lower");
+    float ax = row.x + fx_ui_kit_sizes(ui)->loose + 8, ay = row.y + row.height / 2;
+    frame(ax, ay, false), frame(ax, ay, true), frame(ax, ay, false), frame(-100, -100, false);
+    CHECK(lower && !upper);
 
     /* Every other control, open and closed as it should be. */
     scene = everything;

@@ -439,12 +439,17 @@ static kit_slot *kit_slot_find(fx_ui *ui, uint32_t key) {
     return at == UI_NONE ? NULL : &ui->kit->slots.items[at];
 }
 
-/* "<id>-<part>", in a buffer of the kit's, several kept at once. */
+/* "<id>-<part>", in a buffer of the kit's, several kept at once. An id that is
+ * too long for it, as a path may be, is cut, and ends in the number of all of
+ * it: others may begin the same. */
 static fx_ui_str kit_part(fx_ui *ui, fx_ui_str id, const char *part) {
+    enum { MOST = 96, DIGITS = 8 };
     ui_kit *k = ui->kit;
     char *into = k->names[k->names_next++ % 24];
-    size_t base = id.len < 96 ? id.len : 96, len = base;
+    size_t base = id.len <= MOST ? id.len : MOST - DIGITS, len = base;
     if (base) memcpy(into, id.ptr, base);
+    if (id.len > MOST)
+        for (uint32_t number = fx_ui_identify(id), digit = 0; digit < DIGITS; digit++) into[len++] = "0123456789abcdef"[number >> (4 * digit) & 15];
     into[len++] = '-';
     while (*part && len < 127) into[len++] = *part++;
     return (fx_ui_str){ into, len };
