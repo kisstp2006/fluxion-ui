@@ -641,7 +641,7 @@ export fn fx_ui_picker_style_default() c.fx_ui_picker_style {
     return .{ .font_size = s.font_size, .text = ccol(s.text), .dim = ccol(s.dim), .field = ccol(s.field), .border = ccol(s.border), .accent = ccol(s.accent), .checker = ccol(s.checker), .radius = s.radius };
 }
 export fn fx_ui_picker_options_default() c.fx_ui_picker_options {
-    return .{ .id = .{ .ptr = "color-picker", .len = 12 }, .size = 180, .alpha = true, .style = fx_ui_picker_style_default(), .has_wheel_image = false, .wheel_image = 0, .swatches = null, .swatch_count = 0 };
+    return .{ .id = .{ .ptr = "color-picker", .len = 12 }, .size = 180, .alpha = true, .style = fx_ui_picker_style_default(), .has_wheel_image = false, .wheel_image = 0, .swatches = null, .swatch_count = 0, .square_name = .{ .ptr = null, .len = 0 }, .wheel_name = .{ .ptr = null, .len = 0 } };
 }
 export fn fx_ui_picker_state_of(x: c.fx_ui_color) c.fx_ui_picker_state {
     return cstate(.init(col(x)));

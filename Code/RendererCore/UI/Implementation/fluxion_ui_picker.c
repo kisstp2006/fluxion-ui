@@ -152,12 +152,12 @@ static void ui_swatch(fx_ui *ui, fx_ui_str id, fx_ui_color c, const fx_ui_picker
     fx_ui_close(ui);
 }
 
-static bool ui_mode_button(fx_ui *ui, fx_ui_str id, const char *label, bool on, const fx_ui_picker_style *style) {
+static bool ui_mode_button(fx_ui *ui, fx_ui_str id, fx_ui_str label, bool on, const fx_ui_picker_style *style) {
     bool pressed = fx_ui_is_element_released(ui, id);
     fx_ui_open(ui, &(fx_ui_declaration){ .id = id, .padding = FX_UI_PAD_XY(8, 2), .corner_radius = FX_UI_RADIUS(style->radius),
                                           .background_color = on ? ui_with_alpha(style->accent, 0.35f)
                                                              : fx_ui_is_pointer_over(ui, id) ? style->border : UI_CLEAR });
-    fx_ui_text(ui, (fx_ui_str){ label, strlen(label) },
+    fx_ui_text(ui, label,
                &(fx_ui_text_style){ .font_size = ui_smaller(style->font_size), .color = on ? style->text : style->dim });
     fx_ui_close(ui);
     return pressed;
@@ -339,8 +339,8 @@ FX_UI_API bool fx_ui_picker(fx_ui *ui, fx_ui_picker_state *state, const fx_ui_pi
     fx_ui_open(ui, &(fx_ui_declaration){ .direction = FX_UI_LEFT_TO_RIGHT, .gap = 2, .padding = FX_UI_PAD_ALL(2),
                                           .corner_radius = FX_UI_RADIUS(style->radius + 1), .background_color = style->field,
                                           .border = FX_UI_BORDER(style->border, 1) });
-    if (ui_mode_button(ui, ui_name_of(&names, "square-mode"), "Square", state->mode == FX_UI_PICK_SQUARE, style)) state->mode = FX_UI_PICK_SQUARE;
-    if (ui_mode_button(ui, ui_name_of(&names, "wheel-mode"), "Wheel", state->mode == FX_UI_PICK_WHEEL, style)) state->mode = FX_UI_PICK_WHEEL;
+    if (ui_mode_button(ui, ui_name_of(&names, "square-mode"), options->square_name.len ? options->square_name : FX_UI_STR("Square"), state->mode == FX_UI_PICK_SQUARE, style)) state->mode = FX_UI_PICK_SQUARE;
+    if (ui_mode_button(ui, ui_name_of(&names, "wheel-mode"), options->wheel_name.len ? options->wheel_name : FX_UI_STR("Wheel"), state->mode == FX_UI_PICK_WHEEL, style)) state->mode = FX_UI_PICK_WHEEL;
     fx_ui_close(ui);
     fx_ui_close(ui);
 

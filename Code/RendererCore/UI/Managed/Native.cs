@@ -733,6 +733,8 @@ public unsafe partial struct PickerOptions
     public uint WheelImage;
     public Color* Swatches;
     public nuint SwatchCount;
+    public Str SquareName;
+    public Str WheelName;
 }
 
 [StructLayout(LayoutKind.Sequential)]

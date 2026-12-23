@@ -341,6 +341,8 @@ struct PickerOptions
 	uint wheel_image;
 	Color* swatches;
 	usz swatch_count;
+	String square_name;
+	String wheel_name;
 }
 
 struct PickerState { float hue, saturation, value, alpha; char mode; char held; Color before; }

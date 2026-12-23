@@ -42,7 +42,7 @@ static unsafe class Program
                   & Laid<Stop>(20) & Laid<Effect>(252) & Laid<RectangleCommand>(56) & Laid<ShadowCommand>(68)
                   & Laid<BorderCommand>(44) & Laid<TextCommand>(80) & Laid<ImageCommand>(96) & Laid<CustomCommand>(20)
                   & Laid<Command>(144) & Laid<Rich>(32) & Laid<Field>(104) & Laid<Scroll>(28) & Laid<EditAction>(24)
-                  & Laid<EditView>(48) & Laid<Spill>(64) & Laid<PickerStyle>(104) & Laid<PickerOptions>(152)
+                  & Laid<EditView>(48) & Laid<Spill>(64) & Laid<PickerStyle>(104) & Laid<PickerOptions>(184)
                   & Laid<PickerState>(36) & Laid<Palette>(912) & Laid<Base>(256) & Laid<Metrics>(12) & Laid<Sizes>(56)
                   & Laid<Tone>(12) & Laid<Recipe>(224) & Laid<Dressing>(104) & Laid<Motion>(8) & Laid<ButtonOptions>(56)
                   & Laid<TextFieldOptions>(40) & Laid<NumberOptions>(88) & Laid<SliderOptions>(16) & Laid<ComboOptions>(56)

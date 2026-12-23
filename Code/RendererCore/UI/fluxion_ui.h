@@ -636,6 +636,8 @@ typedef struct fx_ui_picker_options {
     uint32_t wheel_image;
     const fx_ui_color *swatches;
     size_t swatch_count;
+    /* What the two ways to pick are called; "Square" and "Wheel" where these are empty. */
+    fx_ui_str square_name, wheel_name;
 } fx_ui_picker_options;
 /* An id of "color-picker", 180 across, an alpha bar and the default style. */
 FX_UI_API fx_ui_picker_options fx_ui_picker_options_default(void);
