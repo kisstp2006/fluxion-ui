@@ -34,7 +34,7 @@ typedef struct ui_kit {
     float pace;
     fx_ui_dress_fn hook;
     void *hook_context;
-    char glyphs[64][8];
+    char glyphs[FX_UI_MAX_ICONS][8];
     UI_VEC(kit_track) tracks;
     UI_VEC(kit_glide) glides;
     UI_VEC(kit_slot) slots;

@@ -14,7 +14,7 @@ namespace Fluxion.RendererCore.UI;
 public static class Limits
 {
     public const int
-        AbiVersion = 1, MaxDepth = 256, MaxStops = 12;
+        AbiVersion = 1, MaxDepth = 256, MaxStops = 12, MaxIcons = 256;
 }
 
 public static class AlignX

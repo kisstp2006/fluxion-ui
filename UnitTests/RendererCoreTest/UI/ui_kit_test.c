@@ -17,6 +17,8 @@ static int failures;
 
 static fx_ui *ui;
 static void (*scene)(void);
+/* How many texts the last frame drew. */
+static size_t texts;
 
 /* A frame with the pointer at (x, y), held or not. */
 static int frame(float x, float y, bool down) {
@@ -27,7 +29,10 @@ static int frame(float x, float y, bool down) {
     fx_ui_toasts(ui);
     const fx_ui_command *commands;
     size_t count;
-    return fx_ui_end(ui, &commands, &count);
+    int status = fx_ui_end(ui, &commands, &count);
+    texts = 0;
+    for (size_t i = 0; i < count; i++) texts += commands[i].kind == FX_UI_COMMAND_TEXT;
+    return status;
 }
 
 static fx_ui_box box(const char *name) {
@@ -187,6 +192,12 @@ static void long_names(void) {
     fx_ui_tree_node(ui, S(FOLDER "upper"), S("Upper"), &upper, &(fx_ui_tree_options){ .has_children = true });
     fx_ui_tree_node(ui, S(FOLDER "lower"), S("Lower"), &lower, &(fx_ui_tree_options){ .has_children = true });
     fx_ui_close(ui);
+}
+
+/* The last icon there can be, and one past it. */
+static void last_icons(void) {
+    fx_ui_icon(ui, FX_UI_MAX_ICONS - 1, 16, fx_ui_hex(0xFFFFFF));
+    fx_ui_icon(ui, FX_UI_MAX_ICONS, 16, fx_ui_hex(0xFFFFFF));
 }
 
 /* Every other control once, to see that each closes what it opens. */
@@ -403,6 +414,14 @@ int main(void) {
     float ax = row.x + fx_ui_kit_sizes(ui)->loose + 8, ay = row.y + row.height / 2;
     frame(ax, ay, false), frame(ax, ay, true), frame(ax, ay, false), frame(-100, -100, false);
     CHECK(lower && !upper);
+
+    /* A program can have many icons of its own, and what is past the last is none. */
+    CHECK(FX_UI_MAX_ICONS >= 256);
+    fx_ui_kit_set_icon(ui, FX_UI_MAX_ICONS - 1, S("i"));
+    fx_ui_kit_set_icon(ui, FX_UI_MAX_ICONS, S("i"));
+    scene = last_icons;
+    frame(-100, -100, false);
+    CHECK(texts == 1);
 
     /* Every other control, open and closed as it should be. */
     scene = everything;

@@ -220,7 +220,9 @@ FX_UI_API bool fx_ui_escape_pressed(const fx_ui *ui);
 /* ---- Icons ---------------------------------------------------------------- */
 
 /* The kit's own icons, drawn of shapes until a glyph of the icon font is
- * given for one; numbers past them are the program's, glyphs only. */
+ * given for one; numbers past them are the program's, glyphs only, up to
+ * FX_UI_MAX_ICONS. */
+#define FX_UI_MAX_ICONS 256
 enum {
     FX_UI_ICON_NONE = 0, FX_UI_ICON_CHECK, FX_UI_ICON_CHEVRON_DOWN, FX_UI_ICON_CHEVRON_RIGHT, FX_UI_ICON_CHEVRON_UP,
     FX_UI_ICON_CHEVRON_LEFT, FX_UI_ICON_CLOSE, FX_UI_ICON_PLUS, FX_UI_ICON_MINUS, FX_UI_ICON_SEARCH, FX_UI_ICON_INFO,

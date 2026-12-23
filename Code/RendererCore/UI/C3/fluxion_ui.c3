@@ -32,6 +32,7 @@ import fluxion::foundation::math, fluxion::renderercore::font;
 const ABI_VERSION = 1;
 const MAX_DEPTH = 256;
 const MAX_STOPS = 12;
+const MAX_ICONS = 256;
 const LEFT = 0; const CENTER_X = 1; const RIGHT = 2;
 const TOP = 0; const CENTER_Y = 1; const BOTTOM = 2;
 const FIT = 0; const GROW_KIND = 1; const FIXED_KIND = 2; const PERCENT_KIND = 3; const RATIO_KIND = 4;

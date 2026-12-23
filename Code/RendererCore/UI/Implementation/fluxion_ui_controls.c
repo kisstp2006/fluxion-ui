@@ -54,7 +54,7 @@ static uint16_t kit_tone_mark(uint8_t tone) {
 /* ---- Icons ---------------------------------------------------------------- */
 
 FX_UI_API void fx_ui_kit_set_icon(fx_ui *ui, uint16_t icon, fx_ui_str glyph) {
-    if (icon == FX_UI_ICON_NONE || icon >= 64) return;
+    if (icon == FX_UI_ICON_NONE || icon >= FX_UI_MAX_ICONS) return;
     size_t n = glyph.len < 7 ? glyph.len : 7;
     if (n) memcpy(ui->kit->glyphs[icon], glyph.ptr, n);
     ui->kit->glyphs[icon][n] = 0;
@@ -85,7 +85,7 @@ static void kit_disc(fx_ui *ui, float side, float x, float y, float d, float rin
 FX_UI_API void fx_ui_icon(fx_ui *ui, uint16_t icon, float size, fx_ui_color c) {
     float side = ui_max(1, __builtin_roundf(size));
     kit_open(ui, kit_square(side));
-    if (icon < 64 && ui->kit->glyphs[icon][0]) {
+    if (icon < FX_UI_MAX_ICONS && ui->kit->glyphs[icon][0]) {
         uint16_t px = kit_px(side);
         fx_ui_str glyph = { ui->kit->glyphs[icon], strlen(ui->kit->glyphs[icon]) };
         fx_ui_text(ui, glyph, &(fx_ui_text_style){ .color = c, .font = kit_sizes(ui)->icon_font, .font_size = px, .line_height = px, .wrap = FX_UI_WRAP_NONE });
