@@ -188,6 +188,10 @@ On Windows, NativeAOT links with MSVC's linker and finds it through `vswhere`, w
 
 Zig 0.17 to build; C11 for the core. .NET 10 for the C# layer, c3c 0.8 for the C3 module.
 
+On an x86-64 computer it is built for processors with AVX2 and FMA (x86-64-v3),
+whichever computer that is. `-Dcpu=` names another, `-Dcpu=native` its own; with
+`-Dtarget=` alone it is the plainest of that kind.
+
 ## License
 
 `SPDX-License-Identifier: MIT OR Apache-2.0`
