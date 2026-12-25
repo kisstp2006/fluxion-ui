@@ -55,6 +55,7 @@ static unsafe class Program
         Theme();
         Drawing();
         DrawsWithAFont();
+        DrawsWithManyFonts();
         Check(Batcher.Shader.Contains("attribute vec4 a_fade : 7;"), "the instances' shader shipped with them");
         Console.WriteLine($"Fluxion.UI: {checks} checks passed");
         return 0;
@@ -208,5 +209,30 @@ static unsafe class Program
         fixed (uint* p = pixels)
             Check(raster.Draw(Ui.TargetOf(p, 32, 32), drawn, Ui.Hex(0x000000)) == 0, "drawn with a face");
         Check(pixels.Any(x => x != 0xFF000000), "the glyphs inked");
+    }
+
+    // A letter the text's own font lacks, in the last of as many others as a program for many languages has.
+    static void DrawsWithManyFonts()
+    {
+        string fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts), latin = Path.Combine(fonts, "arial.ttf"), symbols = Path.Combine(fonts, "seguisym.ttf");
+        if (!File.Exists(latin) || !File.Exists(symbols)) return;
+        using var own = new Font(File.ReadAllBytes(latin));
+        using var last = new Font(File.ReadAllBytes(symbols));
+        using var ui = Made();
+        ui.Begin(Surface.Of(32, 32));
+        ui.Text("\u2601"u8, new TextStyle { FontSize = 24, Color = Ui.Hex(0xFFFFFF) });
+        Command[] drawn = [.. ui.End()];
+        uint[] Pixels(int others)
+        {
+            using var raster = new Raster(own);
+            Font[] faces = [.. Enumerable.Repeat(own, others), last];
+            raster.SetFaces(faces);
+            raster.SetFallbacks([.. Enumerable.Range(1, others).Select(slot => (ushort)slot)]);
+            uint[] pixels = new uint[32 * 32];
+            fixed (uint* p = pixels)
+                Check(raster.Draw(Ui.TargetOf(p, 32, 32), drawn, Ui.Hex(0x000000)) == 0, "drawn with many faces");
+            return pixels;
+        }
+        Check(Pixels(20).SequenceEqual(Pixels(1)), "the last of twenty fonts gives the letter all others lack");
     }
 }

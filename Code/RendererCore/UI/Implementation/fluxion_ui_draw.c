@@ -801,8 +801,6 @@ static void ui_sample_glyph(const fx_ui_target *t, fx_ui_pixel_clip clip, const 
 
 /* ---- The renderer --------------------------------------------------------- */
 
-#define UI_MAX_FALLBACKS 7
-
 struct fx_ui_raster {
     UI_VEC(const fx_font *) faces;
     UI_VEC(uint16_t) fallbacks;
@@ -862,11 +860,11 @@ static int ui_draw_text(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip
     if (r->faces.len == 0) return 0;
     uint16_t slot = run->font < r->faces.len ? run->font : 0;
     const fx_font *face = r->faces.items[slot];
-    const fx_font *chain[1 + UI_MAX_FALLBACKS];
-    uint16_t chain_slots[1 + UI_MAX_FALLBACKS];
+    const fx_font *chain[1 + FX_UI_MAX_FALLBACKS];
+    uint16_t chain_slots[1 + FX_UI_MAX_FALLBACKS];
     chain[0] = face, chain_slots[0] = slot;
     size_t links = 1;
-    for (uint32_t k = 0; k < r->fallbacks.len && links < 1 + UI_MAX_FALLBACKS; k++) {
+    for (uint32_t k = 0; k < r->fallbacks.len && links < 1 + FX_UI_MAX_FALLBACKS; k++) {
         uint16_t fallback = r->fallbacks.items[k];
         if (fallback == slot || fallback >= r->faces.len) continue;
         chain[links] = r->faces.items[fallback], chain_slots[links++] = fallback;
@@ -1131,11 +1129,11 @@ static int ui_add_text(fx_ui_batcher *b, const fx_ui_command *c) {
     if (b->faces.len == 0) return 0;
     uint16_t slot = run->font < b->faces.len ? run->font : 0;
     const fx_font *face = b->faces.items[slot];
-    const fx_font *chain[1 + UI_MAX_FALLBACKS];
-    uint16_t chain_slots[1 + UI_MAX_FALLBACKS];
+    const fx_font *chain[1 + FX_UI_MAX_FALLBACKS];
+    uint16_t chain_slots[1 + FX_UI_MAX_FALLBACKS];
     chain[0] = face, chain_slots[0] = slot;
     size_t links = 1;
-    for (uint32_t k = 0; k < b->fallbacks.len && links < 1 + UI_MAX_FALLBACKS; k++) {
+    for (uint32_t k = 0; k < b->fallbacks.len && links < 1 + FX_UI_MAX_FALLBACKS; k++) {
         uint16_t fallback = b->fallbacks.items[k];
         if (fallback == slot || fallback >= b->faces.len) continue;
         chain[links] = b->faces.items[fallback], chain_slots[links++] = fallback;

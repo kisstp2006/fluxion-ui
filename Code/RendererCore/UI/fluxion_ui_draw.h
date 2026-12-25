@@ -56,6 +56,8 @@ FX_UI_API fx_ui_raster *fx_ui_raster_create(const fx_font *face);
 FX_UI_API void fx_ui_raster_destroy(fx_ui_raster *raster);
 /* The fonts a text command's `font` picks from; a slot past them is slot 0. */
 FX_UI_API int fx_ui_raster_set_faces(fx_ui_raster *raster, const fx_font *const *faces, size_t count);
+/* How many slots are tried for a character a text's own font has not; those past them are passed over. */
+#define FX_UI_MAX_FALLBACKS 31
 /* Slots tried, in order, for a character the text's own font has not. */
 FX_UI_API int fx_ui_raster_set_fallbacks(fx_ui_raster *raster, const uint16_t *slots, size_t count);
 /* The colour of a colour glyph's foreground layers, straight RGBA. */
