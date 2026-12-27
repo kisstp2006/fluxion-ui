@@ -17,8 +17,8 @@
         // Where one emoji's characters end, which is where a caret stops, and
         // the glyphs the renderers draw.
         .fluxion_font = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-font#d9f143618a453b020c237bf0c285391ef71a1488",
-            .hash = "fluxion_font-0.2.1-f3pT4guwBAAf0CvTbfShPpH0GPDvaam9CC02GihX9HzI",
+            .url = "git+https://github.com/kisstp2006/fluxion-font#69fbffc3c96c0d736ebd2a8df5a45bb0defa2076",
+            .hash = "fluxion_font-0.2.1-f3pT4nbhBAAs7y3kbWLRvAdJ_dtzG9haJc41HQHPa0mW",
         },
         .fluxion_shader = .{
             .url = "git+https://github.com/kisstp2006/fluxion-shader#6eb6b8276a53df86baa0b70640d7dff78ce5441d",
