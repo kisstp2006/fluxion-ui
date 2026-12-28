@@ -323,7 +323,9 @@ typedef struct fx_ui_surface {
 
 enum { FX_UI_WRAP_WORDS = 0, FX_UI_WRAP_NEWLINE = 1, FX_UI_WRAP_NONE = 2 };
 
+/* An edge round every letter, behind them all, as wide as `width` pixels. */
 typedef struct fx_ui_outline { fx_ui_color color; uint16_t width; } fx_ui_outline;
+enum { FX_UI_MOST_OUTLINE = 64 }; /* a wider one is drawn as wide as this */
 
 /* A colour left at zero is white, a font size at nought sixteen; a null
  * style is every default. */

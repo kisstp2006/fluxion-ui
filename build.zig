@@ -10,7 +10,7 @@ const core_dir = "Code/RendererCore/UI/";
 const impl_dir = core_dir ++ "Implementation/";
 const test_dir = "UnitTests/RendererCoreTest/UI/";
 const trace = "Data/UnitTests/UI/zig_trace.bin";
-const raster_trace = "Data/UnitTests/UI/zig_raster.bin";
+const raster_trace = "Data/UnitTests/UI/raster.bin";
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{ .default_target = oldestProcessor(b) });

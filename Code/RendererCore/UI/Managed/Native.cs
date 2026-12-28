@@ -1325,6 +1325,7 @@ internal static unsafe partial class Native
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial void* fx_ui_atlas_create(uint width, uint height);
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial void fx_ui_atlas_destroy(void* atlas);
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial int fx_ui_atlas_glyph(void* atlas, void* face, ushort slot, ushort glyph, ushort size, AtlasEntry* @out);
+    [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial int fx_ui_atlas_edge(void* atlas, void* face, ushort slot, ushort glyph, ushort size, ushort width, AtlasEntry* @out);
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial void fx_ui_atlas_set_foreground(void* atlas, byte* rgba);
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial void fx_ui_atlas_forget(void* atlas, ushort slot);
     [LibraryImport(Lib)][UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])] internal static partial void fx_ui_atlas_clear(void* atlas);

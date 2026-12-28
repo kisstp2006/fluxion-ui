@@ -3,7 +3,8 @@
 //! zig build trace -- <out>: the scene file the C tests replay
 //! (UnitTests/RendererCoreTest/UI/ui_trace.c), run over the last Zig version
 //! of this library through shim.zig, which gives it fluxion_ui.h. Its output
-//! is Data/UnitTests/UI/zig_trace.bin and zig_raster.bin.
+//! is Data/UnitTests/UI/zig_trace.bin; the pixels it writes beside it are the
+//! Zig library's, which drew the edges of letters otherwise.
 
 const std = @import("std");
 

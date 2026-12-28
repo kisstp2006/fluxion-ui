@@ -92,8 +92,8 @@ static void ui_wide_clear(ui_wide_map *m) {
 }
 static void ui_wide_free(ui_wide_map *m) { free(m->keys), free(m->slots), *m = (ui_wide_map){ 0 }; }
 
-static inline uint64_t ui_glyph_key(uint16_t face, uint16_t glyph, uint16_t size, uint8_t phase) {
-    return (uint64_t)face | (uint64_t)glyph << 16 | (uint64_t)size << 32 | (uint64_t)phase << 48;
+static inline uint64_t ui_glyph_key(uint16_t face, uint16_t glyph, uint16_t size, uint8_t phase, uint8_t edge) {
+    return (uint64_t)face | (uint64_t)glyph << 16 | (uint64_t)size << 32 | (uint64_t)phase << 48 | (uint64_t)edge << 56;
 }
 static inline uint16_t ui_key_face(uint64_t key) { return (uint16_t)key; }
 
@@ -272,6 +272,50 @@ static void ui_nine_radii(const float radii[4], int column, int row, float out[4
     out[3] = column == 0 && row == 2 ? radii[3] : 0;
 }
 
+/* ---- The edge of letters -------------------------------------------------- */
+
+/* How wide an edge a run of text has: nought where none is seen. */
+static uint8_t ui_edge_of(const fx_ui_text_command *run) {
+    if (!run->has_outline || ui_invisible(run->outline.color)) return 0;
+    return run->outline.width < FX_UI_MOST_OUTLINE ? (uint8_t)run->outline.width : FX_UI_MOST_OUTLINE;
+}
+
+/* A letter's coverage, every `step`th byte, grown by `edge` pixels all round
+ * as a round pen drawn along its edge leaves it: null without memory. Each
+ * pixel reaches that far past the letter's edge, which lies as deep in the
+ * pixel as its coverage says; one with covered neighbours on all four sides
+ * leaves what is round it to them. */
+static uint8_t *ui_thicken(const uint8_t *coverage, size_t step, uint32_t width, uint32_t height, uint8_t edge) {
+    uint32_t across = width + 2u * edge;
+    uint8_t *grown = calloc((size_t)across * (height + 2u * edge), 1);
+    if (!grown) return NULL;
+    size_t line = width * step;
+    for (uint32_t y = 0; y < height; y++)
+        for (uint32_t x = 0; x < width; x++) {
+            const uint8_t *here = coverage + y * line + x * step;
+            if (*here == 0) continue;
+            bool within = x > 0 && y > 0 && x + 1 < width && y + 1 < height && (*here & here[step] & *(here - step) & here[line] & *(here - line)) == 255;
+            int32_t reach = within ? 0 : edge;
+            float ends = (float)edge + (float)*here / 255;
+            uint8_t *middle = grown + (size_t)(y + edge) * across + x + edge;
+            for (int32_t down = -reach; down <= reach; down++)
+                for (int32_t right = -reach; right <= reach; right++) {
+                    uint8_t covered = (uint8_t)ui_byte_of(ui_clamp(ends - sqrtf((float)(down * down + right * right)), 0, 1));
+                    uint8_t *there = middle + (ptrdiff_t)down * across + right;
+                    if (covered > *there) *there = covered;
+                }
+        }
+    return grown;
+}
+
+/* A letter's colour, or its edge's, as its effects leave it. */
+static fx_ui_color ui_letter_color(const fx_ui_text_command *run, const fx_ui_moved *moved, uint8_t edge) {
+    fx_ui_color colour = edge ? run->outline.color : run->color;
+    if (moved->has_color && !edge) colour = (fx_ui_color){ moved->color.r, moved->color.g, moved->color.b, moved->color.a * run->color.a };
+    colour.a = ui_clamp(colour.a * moved->opacity, 0, 1);
+    return colour;
+}
+
 /* ---- The glyph cache ------------------------------------------------------ */
 
 #define UI_PHASES 4
@@ -351,9 +395,22 @@ static int ui_draw_colored(ui_scratch *scratch, const fx_font *face, const uint8
     return 0;
 }
 
-static int ui_glyph_of(ui_glyphs *g, const fx_font *face, uint16_t slot, uint16_t index, uint16_t size, uint8_t phase, const ui_glyph **out) {
+/* The letter grown in place, in one colour. */
+static int ui_thicken_glyph(ui_glyph *glyph, uint8_t edge) {
+    if (glyph->width == 0 || glyph->height == 0) return 0;
+    uint8_t *grown = glyph->colored ? ui_thicken((const uint8_t *)glyph->pixels + 3, 4, glyph->width, glyph->height, edge)
+                                    : ui_thicken(glyph->coverage, 1, glyph->width, glyph->height, edge);
+    if (!grown) return FX_FONT_OUT_OF_MEMORY;
+    free(glyph->coverage), free(glyph->pixels);
+    glyph->coverage = grown, glyph->pixels = NULL, glyph->colored = false;
+    glyph->width += 2u * edge, glyph->height += 2u * edge, glyph->left -= edge, glyph->top += edge;
+    return 0;
+}
+
+static int ui_glyph_of(ui_glyphs *g, const fx_font *face, uint16_t slot, uint16_t index, uint16_t size, uint8_t phase, uint8_t edge, const ui_glyph **out) {
     bool colored = fx_font_has_color(face, index) > 0;
-    uint64_t key = ui_glyph_key(slot, index, size, colored ? 0 : phase % UI_PHASES);
+    phase = colored ? 0 : phase % UI_PHASES;
+    uint64_t key = ui_glyph_key(slot, index, size, phase, edge);
     uint32_t at = ui_wide_find(&g->index, key);
     if (at != UI_NONE) return *out = &g->items.items[at], 0;
     if (g->bytes > g->budget) ui_glyphs_clear(g);
@@ -361,7 +418,8 @@ static int ui_glyph_of(ui_glyphs *g, const fx_font *face, uint16_t slot, uint16_
     bool found = false;
     ui_scratch_reset(&g->scratch);
     int status = colored ? ui_draw_colored(&g->scratch, face, g->foreground, index, size, &entry, &found) : 0;
-    if (!status && !found) status = ui_draw_shape(&g->scratch, face, index, size, (uint8_t)(key >> 48), &entry);
+    if (!status && !found) status = ui_draw_shape(&g->scratch, face, index, size, phase, &entry);
+    if (!status && edge) status = ui_thicken_glyph(&entry, edge);
     ui_glyph *slot_of = status ? NULL : ui_more(g->items);
     if (status || !slot_of || !ui_wide_put(&g->index, key, g->items.len - 1)) {
         free(entry.coverage), free(entry.pixels);
@@ -468,8 +526,24 @@ static int ui_atlas_place(fx_ui_atlas *a, const uint8_t *pixels, uint32_t w, uin
     return 0;
 }
 
+/* The letter as it is, or its silhouette grown by `edge`. */
+static int ui_atlas_put(fx_ui_atlas *a, const uint8_t *pixels, uint32_t w, uint32_t h, int32_t left, int32_t top, float advance, bool colored,
+                        uint8_t edge, fx_ui_atlas_entry *out) {
+    if (edge == 0 || w == 0 || h == 0) return ui_atlas_place(a, pixels, w, h, left, top, advance, colored, out);
+    uint8_t *grown = colored ? ui_thicken(pixels + 3, 4, w, h, edge) : ui_thicken(pixels, 1, w, h, edge);
+    if (!grown) return FX_FONT_OUT_OF_MEMORY;
+    int status = ui_atlas_place(a, grown, w + 2u * edge, h + 2u * edge, left - edge, top + edge, advance, false, out);
+    free(grown);
+    return status;
+}
+
 FX_UI_API int fx_ui_atlas_glyph(fx_ui_atlas *a, const fx_font *face, uint16_t slot, uint16_t glyph, uint16_t size, fx_ui_atlas_entry *out) {
-    uint64_t key = ui_glyph_key(slot, glyph, size, 0);
+    return fx_ui_atlas_edge(a, face, slot, glyph, size, 0, out);
+}
+
+FX_UI_API int fx_ui_atlas_edge(fx_ui_atlas *a, const fx_font *face, uint16_t slot, uint16_t glyph, uint16_t size, uint16_t width, fx_ui_atlas_entry *out) {
+    uint8_t edge = width < FX_UI_MOST_OUTLINE ? (uint8_t)width : FX_UI_MOST_OUTLINE;
+    uint64_t key = ui_glyph_key(slot, glyph, size, 0, edge);
     uint32_t at = ui_wide_find(&a->index, key);
     if (at != UI_NONE) return *out = a->entries.items[at], 0;
     ui_scratch_reset(&a->scratch);
@@ -481,14 +555,14 @@ FX_UI_API int fx_ui_atlas_glyph(fx_ui_atlas *a, const fx_font *face, uint16_t sl
         int found = 0;
         status = fx_font_render_color(face, memory, glyph, (float)size, a->foreground, NULL, NULL, &drawn, &found);
         if (status == 0 && found)
-            status = ui_atlas_place(a, drawn.pixels, drawn.width, drawn.height, drawn.left, drawn.top, drawn.advance, true, out), placed = true;
+            status = ui_atlas_put(a, drawn.pixels, drawn.width, drawn.height, drawn.left, drawn.top, drawn.advance, true, edge, out), placed = true;
         ui_scratch_realloc(&a->scratch, drawn.pixels, (size_t)drawn.width * drawn.height * 4, 0, 1);
         if (status == FX_FONT_OUT_OF_MEMORY || (placed && status)) return status;
     }
     if (!placed) {
         fx_font_rendered rendered = { 0 };
         if ((status = fx_font_render(face, memory, glyph, fx_font_scale_for(face, (float)size), &rendered))) return status;
-        status = ui_atlas_place(a, rendered.pixels, rendered.width, rendered.height, rendered.left, rendered.top, rendered.advance, false, out);
+        status = ui_atlas_put(a, rendered.pixels, rendered.width, rendered.height, rendered.left, rendered.top, rendered.advance, false, edge, out);
         ui_scratch_realloc(&a->scratch, rendered.pixels, (size_t)rendered.width * rendered.height, 0, 1);
         if (status) return status;
     }
@@ -755,7 +829,6 @@ static void ui_draw_picture(const fx_ui_target *t, fx_ui_pixel_clip clip, const 
 
 /* ---- Glyphs drawn --------------------------------------------------------- */
 
-static const float ui_outline_offsets[8][2] = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } };
 
 static void ui_blit_glyph(const fx_ui_target *t, fx_ui_pixel_clip clip, const ui_glyph *e, int32_t x, int32_t y, fx_ui_color colour, bool colored) {
     int32_t w = (int32_t)e->width, h = (int32_t)e->height;
@@ -855,7 +928,8 @@ FX_UI_API void fx_ui_raster_forget_face(fx_ui_raster *r, uint16_t slot) { ui_gly
 FX_UI_API void fx_ui_raster_set_images(fx_ui_raster *r, const fx_ui_picture *images, size_t count) { r->images = images, r->image_count = count; }
 FX_UI_API void fx_ui_raster_set_time(fx_ui_raster *r, double seconds) { r->time = seconds; }
 
-static int ui_draw_text(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip clip, const fx_ui_command *c) {
+/* A run's letters, or the edges round them where `edge` says how wide. */
+static int ui_draw_letters(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip clip, const fx_ui_command *c, uint8_t edge) {
     const fx_ui_text_command *run = &c->as.text;
     if (r->faces.len == 0) return 0;
     uint16_t slot = run->font < r->faces.len ? run->font : 0;
@@ -895,18 +969,16 @@ static int ui_draw_text(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip
         const ui_glyph *entry;
         int status;
         if (moved.hidden) {
-            if ((status = ui_glyph_of(&r->glyphs, glyph_face, chain_slots[placed.face], placed.glyph, size, 0, &entry))) return status;
+            if ((status = ui_glyph_of(&r->glyphs, glyph_face, chain_slots[placed.face], placed.glyph, size, 0, 0, &entry))) return status;
             pen += entry->advance;
             continue;
         }
-        fx_ui_color colour = run->color;
-        if (moved.has_color) colour = (fx_ui_color){ moved.color.r, moved.color.g, moved.color.b, moved.color.a * run->color.a };
-        colour.a = ui_clamp(colour.a * moved.opacity, 0, 1);
+        fx_ui_color colour = ui_letter_color(run, &moved, edge);
         bool still = run->effect_count == 0 && !turned;
         float whole = floorf(pen), column = whole;
         uint8_t phase = still ? (uint8_t)__builtin_roundf((pen - whole) * UI_PHASES) : 0;
         if (phase == UI_PHASES) phase = 0, column += 1;
-        if ((status = ui_glyph_of(&r->glyphs, glyph_face, chain_slots[placed.face], placed.glyph, size, phase, &entry))) return status;
+        if ((status = ui_glyph_of(&r->glyphs, glyph_face, chain_slots[placed.face], placed.glyph, size, phase, edge, &entry))) return status;
         float advance = entry->advance;
         if (entry->width == 0 || entry->height == 0 || ui_invisible(colour)) {
             pen += advance;
@@ -914,27 +986,24 @@ static int ui_draw_text(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip
         }
         bool colored = entry->colored && !run->silhouette;
         if (still) {
-            int32_t x = ui_to_pixel(column) + entry->left, y = ui_to_pixel(baseline) - entry->top;
-            if (run->has_outline && run->outline.width != 0 && !ui_invisible(run->outline.color))
-                for (int k = 0; k < 8; k++)
-                    ui_blit_glyph(t, clip, entry, x + (int32_t)ui_outline_offsets[k][0] * run->outline.width,
-                                  y + (int32_t)ui_outline_offsets[k][1] * run->outline.width, run->outline.color, false);
-            ui_blit_glyph(t, clip, entry, x, y, colour, colored);
+            ui_blit_glyph(t, clip, entry, ui_to_pixel(column) + entry->left, ui_to_pixel(baseline) - entry->top, colour, colored);
         } else {
             float box[4] = { pen + (float)entry->left, baseline - (float)entry->top, (float)entry->width, (float)entry->height };
             fx_ui_transform motion = ui_then(fx_ui_glyph_transform(box, &moved), c->transform);
-            if (run->has_outline && run->outline.width > 0 && !ui_invisible(run->outline.color)) {
-                float width = run->outline.width;
-                for (int k = 0; k < 8; k++) {
-                    float shifted[4] = { box[0] + ui_outline_offsets[k][0] * width, box[1] + ui_outline_offsets[k][1] * width, box[2], box[3] };
-                    ui_sample_glyph(t, clip, entry, shifted, &motion, run->outline.color, false);
-                }
-            }
             ui_sample_glyph(t, clip, entry, box, &motion, colour, colored);
         }
         pen += advance;
     }
     return 0;
+}
+
+/* The edges of all letters are behind all letters, so none hides a part of
+ * the letter beside it. A shadow has one shape, its letters' edge and all. */
+static int ui_draw_text(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip clip, const fx_ui_command *c) {
+    const fx_ui_text_command *run = &c->as.text;
+    uint8_t edge = ui_edge_of(run);
+    int status = edge ? ui_draw_letters(r, t, clip, c, edge) : 0;
+    return status || (edge && run->silhouette) ? status : ui_draw_letters(r, t, clip, c, 0);
 }
 
 static void ui_draw_image(fx_ui_raster *r, const fx_ui_target *t, fx_ui_pixel_clip clip, const fx_ui_command *c) {
@@ -1111,20 +1180,13 @@ static fx_ui_scissor ui_scissor_within(const fx_ui_scissor *outer, fx_ui_box box
     return (fx_ui_scissor){ (int32_t)x0, (int32_t)y0, (uint32_t)ui_max(0, x1 - x0), (uint32_t)ui_max(0, y1 - y0) };
 }
 
-static bool ui_add_glyph(fx_ui_batcher *b, const float box[4], const float uv[4], const fx_ui_transform *t, fx_ui_color colour,
-                         const fx_ui_text_command *run, bool colored) {
-    if (run->has_outline && run->outline.width > 0 && !ui_invisible(run->outline.color)) {
-        float width = run->outline.width;
-        for (int k = 0; k < 8; k++) {
-            float shifted[4] = { box[0] + ui_outline_offsets[k][0] * width, box[1] + ui_outline_offsets[k][1] * width, box[2], box[3] };
-            if (!ui_push(b, ui_instance(shifted, run->outline.color, NULL, uv, t, 0, FX_UI_INSTANCE_GLYPH))) return false;
-        }
-    }
+static bool ui_add_glyph(fx_ui_batcher *b, const float box[4], const float uv[4], const fx_ui_transform *t, fx_ui_color colour, bool colored) {
     if (colored) return ui_push(b, ui_instance(box, (fx_ui_color){ 1, 1, 1, colour.a }, NULL, uv, t, 0, FX_UI_INSTANCE_COLOR_GLYPH));
     return ui_push(b, ui_instance(box, colour, NULL, uv, t, 0, FX_UI_INSTANCE_GLYPH));
 }
 
-static int ui_add_text(fx_ui_batcher *b, const fx_ui_command *c) {
+/* A run's letters, or the edges round them where `edge` says how wide. */
+static int ui_add_letters(fx_ui_batcher *b, const fx_ui_command *c, uint8_t edge) {
     const fx_ui_text_command *run = &c->as.text;
     if (b->faces.len == 0) return 0;
     uint16_t slot = run->font < b->faces.len ? run->font : 0;
@@ -1158,7 +1220,7 @@ static int ui_add_text(fx_ui_batcher *b, const fx_ui_command *c) {
         if (has_cluster && cluster != placed.start) at++, pen += spacing;
         cluster = placed.start, has_cluster = true;
         fx_ui_atlas_entry entry;
-        int status = fx_ui_atlas_glyph(b->atlas, glyph_face, chain_slots[placed.face], placed.glyph, size, &entry);
+        int status = fx_ui_atlas_edge(b->atlas, glyph_face, chain_slots[placed.face], placed.glyph, size, edge, &entry);
         if (status) return status;
         bool colored = entry.colored && !run->silhouette;
         float advance = entry.advance;
@@ -1170,19 +1232,25 @@ static int ui_add_text(fx_ui_batcher *b, const fx_ui_command *c) {
         float uv[4] = { entry.u0, entry.v0, entry.u1, entry.v1 };
         pen += advance;
         if (run->effect_count == 0) {
-            if (!ui_add_glyph(b, box, uv, &c->transform, run->color, run, colored)) return FX_UI_OUT_OF_MEMORY;
+            if (!ui_add_glyph(b, box, uv, &c->transform, edge ? run->outline.color : run->color, colored)) return FX_UI_OUT_OF_MEMORY;
             continue;
         }
         fx_ui_moved moved = fx_ui_move(&b->clocks, b->time, run->effects, run->effect_count, (float)at, em);
         if (moved.hidden) continue;
-        fx_ui_color colour = run->color;
-        if (moved.has_color) colour = (fx_ui_color){ moved.color.r, moved.color.g, moved.color.b, moved.color.a * run->color.a };
-        colour.a = ui_clamp(colour.a * moved.opacity, 0, 1);
+        fx_ui_color colour = ui_letter_color(run, &moved, edge);
         if (ui_invisible(colour)) continue;
         fx_ui_transform both = ui_then(fx_ui_glyph_transform(box, &moved), c->transform);
-        if (!ui_add_glyph(b, box, uv, &both, colour, run, colored)) return FX_UI_OUT_OF_MEMORY;
+        if (!ui_add_glyph(b, box, uv, &both, colour, colored)) return FX_UI_OUT_OF_MEMORY;
     }
     return 0;
+}
+
+/* As ui_draw_text: the edges first. */
+static int ui_add_text(fx_ui_batcher *b, const fx_ui_command *c) {
+    const fx_ui_text_command *run = &c->as.text;
+    uint8_t edge = ui_edge_of(run);
+    int status = edge ? ui_add_letters(b, c, edge) : 0;
+    return status || (edge && run->silhouette) ? status : ui_add_letters(b, c, 0);
 }
 
 static fx_ui_instance ui_border_instance(const fx_ui_command *c) {

@@ -2,8 +2,11 @@
 /* Scenes played through the C API, every frame's commands and what the
  * interface answers written out word by word: with --write into a file, or
  * else checked against one the Zig library wrote from these same scenes, word
- * for word, the first difference reported where it is. */
+ * for word, the first difference reported where it is. A second file has the
+ * pixels both renderers' code drew when it was last written, by this library:
+ * the edges of letters are drawn otherwise than the Zig library did. */
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -744,13 +747,17 @@ static uint8_t *read_file(const char *path, size_t *len) {
     return bytes;
 }
 
+static uint32_t hash_of(uint32_t hash, const uint8_t *p, size_t len) {
+    for (size_t k = 0; k < len; k++) hash = (hash ^ p[k]) * 16777619u;
+    return hash;
+}
+enum { HASH_START = 0x811C9DC5 };
+
 /* Each row of pixels as one word: a difference says which row. */
 static void rows(const uint8_t *p, uint32_t width_bytes, uint32_t height, const char *what) {
     for (uint32_t y = 0; y < height; y++) {
-        uint32_t hash = 2166136261u;
-        for (uint32_t x = 0; x < width_bytes; x++) hash = (hash ^ p[(size_t)y * width_bytes + x]) * 16777619u;
         snprintf(where, sizeof where, "%s row %u", what, y);
-        word(hash, what);
+        word(hash_of(HASH_START, p + (size_t)y * width_bytes, width_bytes), what);
     }
 }
 
@@ -840,6 +847,61 @@ static void raster(trace_raster *t) {
     }
 }
 
+/* ---- The edge of letters -------------------------------------------------- */
+
+#ifndef UI_TRACE_ZIG
+static void holds(bool so, const char *what) {
+    if (so) return;
+    failures++;
+    fprintf(stderr, "letters with an edge: %s\n", what);
+}
+
+/* A line of thin letters close to each other, drawn with an edge round them
+ * and without: the edge hides nothing of any letter, leaves no hole and ends
+ * where it should, and the GPU renderers draw it with one quad a letter,
+ * behind them all. */
+static void edges(trace_raster *t) {
+    enum { W = 160, H = 60, EDGE = 5, LETTERS = 8 };
+    static uint32_t plain[W * H], edged[W * H];
+    for (int with = 0; with < 2; with++) {
+        start("edges");
+        begin(W, H);
+        OPEN(.width = FX_UI_GROW, .height = FX_UI_GROW, .padding = FX_UI_PAD_ALL(12));
+        TEXT("illinois", .font_size = 24, .outline = { HEX(0x0000FF), with ? EDGE : 0 });
+        CLOSE();
+        const fx_ui_command *list;
+        size_t count;
+        fx_ui_end(ui, &list, &count);
+        holds(trace_raster_draw(t, ui, list, count, with ? edged : plain, W, H, 0, false) == 0, "drawn");
+        const float *instances;
+        const uint32_t *batches;
+        size_t instance_count = 0, batch_count = 0;
+        holds(trace_batch(t, ui, list, count, W, H, 0, NULL, 0, &instances, &instance_count, &batches, &batch_count) == 0, "batched");
+        holds(instance_count == (with ? 2 * LETTERS : LETTERS), "one quad for a letter and one for its edge");
+        const fx_ui_instance *quads = (const fx_ui_instance *)instances;
+        for (size_t k = 0; with && k < instance_count; k++) holds((quads[k].color[0] == 0) == (k < LETTERS), "every edge is behind every letter");
+    }
+    size_t hidden = 0, holes = 0, beyond = 0;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float nearest = W;
+            for (int row = 0; row < H; row++)
+                for (int column = 0; column < W; column++)
+                    if ((plain[row * W + column] & 0xFF) > 0xC0) {
+                        float away = sqrtf((float)((row - y) * (row - y) + (column - x) * (column - x)));
+                        if (away < nearest) nearest = away;
+                    }
+            uint32_t red = edged[y * W + x] >> 16 & 0xFF, blue = edged[y * W + x] & 0xFF;
+            /* Where the letter is not all of a pixel, what is behind it differs. */
+            if (nearest == 0 && red + 8 < (plain[y * W + x] >> 16 & 0xFF)) hidden++;
+            if (nearest <= EDGE - 1 && blue < 0xF0) holes++;
+            if (nearest > EDGE + 2 && blue > 0x20) beyond++;
+        }
+    if (hidden || holes || beyond) fprintf(stderr, "letters with an edge: %zu pixels of letters hidden, %zu holes, %zu beyond it\n", hidden, holes, beyond);
+    failures += hidden + holes + beyond;
+}
+#endif
+
 /* ---- Running -------------------------------------------------------------- */
 
 static bool open_trace(const char *path, bool writing) {
@@ -891,9 +953,21 @@ int main(int argc, char **argv) {
         if (!t) {
             printf("raster: skipped, no Segoe UI here\n");
         } else if (open_trace(argv[first + 1], writing)) {
+            /* Another version of the system's fonts has other letters. */
+            uint32_t fonts = hash_of(hash_of(HASH_START, regular, regular_len), emoji, emoji_len);
             failures = 0;
-            raster(t);
-            failed += close_trace(argv[first + 1]);
+            if (writing || (expected_len > 0 && expected[0] == fonts)) {
+                word(fonts, "fonts");
+                raster(t);
+                failed += close_trace(argv[first + 1]);
+            } else {
+                printf("%s: skipped, its letters are of other versions of Segoe UI\n", argv[first + 1]);
+            }
+#ifndef UI_TRACE_ZIG
+            failures = 0;
+            edges(t);
+            failed += failures;
+#endif
             trace_raster_destroy(t);
         } else {
             return perror(argv[first + 1]), 2;

@@ -719,6 +719,7 @@ extern fn CInt Raster.draw(self, Target* target, Command* commands, usz count, C
 extern fn Atlas atlas_create(uint width, uint height) @cname("fx_ui_atlas_create");
 extern fn void Atlas.destroy(self) @cname("fx_ui_atlas_destroy");
 extern fn CInt Atlas.glyph(self, font::Font face, ushort slot, ushort glyph, ushort size, AtlasEntry* out) @cname("fx_ui_atlas_glyph");
+extern fn CInt Atlas.edge(self, font::Font face, ushort slot, ushort glyph, ushort size, ushort width, AtlasEntry* out) @cname("fx_ui_atlas_edge");
 extern fn void Atlas.set_foreground(self, char* rgba) @cname("fx_ui_atlas_set_foreground");
 extern fn void Atlas.forget(self, ushort slot) @cname("fx_ui_atlas_forget");
 extern fn void Atlas.clear(self) @cname("fx_ui_atlas_clear");

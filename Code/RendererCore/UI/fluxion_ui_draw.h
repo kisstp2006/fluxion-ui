@@ -94,6 +94,9 @@ FX_UI_API void fx_ui_atlas_destroy(fx_ui_atlas *atlas);
  * time: FX_UI_OK, FX_UI_ATLAS_FULL (clear it and draw the frame again) or a
  * status of Fluxion Font's. */
 FX_UI_API int fx_ui_atlas_glyph(fx_ui_atlas *atlas, const fx_font *face, uint16_t slot, uint16_t glyph, uint16_t size, fx_ui_atlas_entry *out);
+/* The same glyph's silhouette grown by `width` pixels all round, for an
+ * outline behind it: at most FX_UI_MOST_OUTLINE. */
+FX_UI_API int fx_ui_atlas_edge(fx_ui_atlas *atlas, const fx_font *face, uint16_t slot, uint16_t glyph, uint16_t size, uint16_t width, fx_ui_atlas_entry *out);
 FX_UI_API void fx_ui_atlas_set_foreground(fx_ui_atlas *atlas, const uint8_t rgba[4]);
 FX_UI_API void fx_ui_atlas_forget(fx_ui_atlas *atlas, uint16_t slot);
 FX_UI_API void fx_ui_atlas_clear(fx_ui_atlas *atlas);

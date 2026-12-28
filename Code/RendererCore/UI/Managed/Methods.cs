@@ -750,6 +750,13 @@ public unsafe partial class Atlas
         fixed (AtlasEntry* out_ = &@out)
             return Native.fx_ui_atlas_glyph(Handle, face, slot, glyph, size, out_);
     }
+    /// <summary>The same glyph's silhouette grown by so many pixels all round, for an outline behind it.</summary>
+    public int Edge(void* face, ushort slot, ushort glyph, ushort size, ushort width, out AtlasEntry @out)
+    {
+        @out = default;
+        fixed (AtlasEntry* out_ = &@out)
+            return Native.fx_ui_atlas_edge(Handle, face, slot, glyph, size, width, out_);
+    }
     public void Forget(ushort slot) => Native.fx_ui_atlas_forget(Handle, slot);
     public void Clear() => Native.fx_ui_atlas_clear(Handle);
     public uint Count() => Native.fx_ui_atlas_count(Handle);

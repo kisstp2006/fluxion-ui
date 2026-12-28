@@ -61,9 +61,10 @@ ordered back to front. Something else turns those into pixels: `fluxion_ui_draw.
 renderer of a program's own reads the same commands, or builds on `fx_ui_batcher`, which the RHI renderer is made of.
 
 It was a Zig library. The C core gives the Zig library's commands to the bit: the tests replay twelve scenes the Zig
-library wrote (`Data/UnitTests/UI/zig_trace.bin`, 145 421 words) and the pixels its CPU renderer drew
-(`zig_raster.bin`), and fail on a single bit. `Tools/ZigTrace` writes both again from the last Zig version, through a
-shim that gives it `fluxion_ui.h`.
+library wrote (`Data/UnitTests/UI/zig_trace.bin`, 145 421 words) and fail on a single bit. `Tools/ZigTrace` writes them
+again from the last Zig version, through a shim that gives it `fluxion_ui.h`. The pixels and the quads of its renderers
+are checked the same way against those it drew last (`raster.bin`, which the test program writes with `--write`), where
+the system's Segoe UI is of the same version.
 
 ## The layers
 
@@ -167,7 +168,7 @@ zig build bench [-- --out ui.json]
 ```
 
 ```bash
-cd Tools/ZigTrace && zig build trace -- zig_trace.bin zig_raster.bin   # the Zig library's trace and pixels, again
+cd Tools/ZigTrace && zig build trace -- zig_trace.bin zig_raster.bin   # the Zig library's trace, and its pixels, again
 python Tools/Bindings/gen_cs.py Code/RendererCore/UI Code/RendererCore/UI/Managed   # Native.cs and Methods.cs
 python Tools/Bindings/gen_c3.py Code/RendererCore/UI > declarations.c3              # the C3 module's declarations
 ```
