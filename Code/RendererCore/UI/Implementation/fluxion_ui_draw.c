@@ -1185,6 +1185,11 @@ static bool ui_add_glyph(fx_ui_batcher *b, const float box[4], const float uv[4]
     return ui_push(b, ui_instance(box, colour, NULL, uv, t, 0, FX_UI_INSTANCE_GLYPH));
 }
 
+/* How far a letter's box goes beyond its picture, into the empty pixel that is
+ * round it in the atlas. A letter mostly stands between two pixels, and what
+ * its last column has of the next one would be cut off with the picture. */
+#define UI_ROUND_LETTER 0.5f
+
 /* A run's letters, or the edges round them where `edge` says how wide. */
 static int ui_add_letters(fx_ui_batcher *b, const fx_ui_command *c, uint8_t edge) {
     const fx_ui_text_command *run = &c->as.text;
@@ -1228,8 +1233,11 @@ static int ui_add_letters(fx_ui_batcher *b, const fx_ui_command *c, uint8_t edge
             pen += advance;
             continue;
         }
-        float box[4] = { pen + (float)entry.left, baseline - (float)entry.top, (float)entry.width, (float)entry.height };
-        float uv[4] = { entry.u0, entry.v0, entry.u1, entry.v1 };
+        float width = (float)entry.width, height = (float)entry.height;
+        float box[4] = { pen + (float)entry.left - UI_ROUND_LETTER, baseline - (float)entry.top - UI_ROUND_LETTER, width + 2 * UI_ROUND_LETTER,
+                         height + 2 * UI_ROUND_LETTER };
+        float u = (entry.u1 - entry.u0) / width * UI_ROUND_LETTER, v = (entry.v1 - entry.v0) / height * UI_ROUND_LETTER;
+        float uv[4] = { entry.u0 - u, entry.v0 - v, entry.u1 + u, entry.v1 + v };
         pen += advance;
         if (run->effect_count == 0) {
             if (!ui_add_glyph(b, box, uv, &c->transform, edge ? run->outline.color : run->color, colored)) return FX_UI_OUT_OF_MEMORY;

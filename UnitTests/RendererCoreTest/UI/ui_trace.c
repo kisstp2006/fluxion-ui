@@ -902,6 +902,57 @@ static void edges(trace_raster *t) {
 }
 #endif
 
+/* ---- Letters between two pixels -------------------------------------------- */
+
+#ifndef UI_TRACE_ZIG
+/* The atlas's coverage at a place, in pixels of it, as a GPU blends the four
+ * nearest. */
+static float blended(const uint8_t *atlas, uint32_t side, float x, float y) {
+    float left = floorf(x - 0.5f), top = floorf(y - 0.5f), sum = 0;
+    for (int row = 0; row < 2; row++)
+        for (int column = 0; column < 2; column++) {
+            float across = left + (float)column, down = top + (float)row;
+            if (across < 0 || down < 0 || across >= (float)side || down >= (float)side) continue;
+            float part = (1 - fabsf(across + 0.5f - x)) * (1 - fabsf(down + 0.5f - y));
+            sum += part * atlas[((size_t)down * side + (size_t)across) * 4 + 3];
+        }
+    return sum;
+}
+
+/* Wherever a letter stands, the pixels whose middles its quad covers have all
+ * of it together, and nothing of the letter beside it in the atlas. */
+static void between(trace_raster *t) {
+    enum { W = 400, H = 60, SIZE = 17 };
+    start("between");
+    begin(W, H);
+    OPEN(.width = FX_UI_GROW, .height = FX_UI_GROW, .padding = FX_UI_PAD_ALL(12));
+    TEXT("Hidden mill, dull door HH", .font_size = SIZE);
+    CLOSE();
+    const fx_ui_command *list;
+    size_t count, instance_count = 0, batch_count = 0;
+    fx_ui_end(ui, &list, &count);
+    const float *instances;
+    const uint32_t *batches;
+    trace_batch(t, ui, list, count, W, H, 0, NULL, 0, &instances, &instance_count, &batches, &batch_count);
+    uint32_t side, height;
+    const uint8_t *atlas = fx_ui_atlas_pixels(fx_ui_batcher_atlas(t->batcher), &side, &height);
+    const fx_ui_instance *quads = (const fx_ui_instance *)instances;
+    size_t apart = 0, lost = 0;
+    for (size_t k = 0; k < instance_count; k++) {
+        const float *box = quads[k].rect, *uv = quads[k].uv;
+        /* Its picture is what lies in the box without the half pixels round it. */
+        float whole = 0, drawn = 0, from_x = uv[0] * (float)side, from_y = uv[1] * (float)side;
+        for (uint32_t y = (uint32_t)ceilf(from_y); y < (uint32_t)(uv[3] * (float)side); y++)
+            for (uint32_t x = (uint32_t)ceilf(from_x); x < (uint32_t)(uv[2] * (float)side); x++) whole += atlas[(y * side + x) * 4 + 3];
+        for (float y = ceilf(box[1] - 0.5f) + 0.5f; y < box[1] + box[3]; y++)
+            for (float x = ceilf(box[0] - 0.5f) + 0.5f; x < box[0] + box[2]; x++) drawn += blended(atlas, side, from_x + x - box[0], from_y + y - box[1]);
+        apart += fabsf(box[0] + 0.5f - __builtin_roundf(box[0] + 0.5f)) > 0.1f;
+        lost += fabsf(whole - drawn) > whole / 1000 + 1;
+    }
+    if (apart < 5 || lost) fprintf(stderr, "letters between two pixels: %zu of %zu are, %zu are not whole\n", apart, instance_count, lost), failures++;
+}
+#endif
+
 /* ---- Running -------------------------------------------------------------- */
 
 static bool open_trace(const char *path, bool writing) {
@@ -966,6 +1017,7 @@ int main(int argc, char **argv) {
 #ifndef UI_TRACE_ZIG
             failures = 0;
             edges(t);
+            between(t);
             failed += failures;
 #endif
             trace_raster_destroy(t);
